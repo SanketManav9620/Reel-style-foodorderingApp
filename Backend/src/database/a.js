@@ -1,140 +1,308 @@
-const mongoose = require('mongoose');
+/**
+ * FILE: src/database/a.js
+ * ============================================================================
+ * English:
+ * Establishes connection to MongoDB via Mongoose and automatically seeds
+ * initial partner profiles and corresponding food reels if the database is fresh.
+ *
+ * Hinglish (Crux):
+ * Ye file MongoDB database ke sath connection establish karti hai aur shuruat
+ * me dummy food partners aur unke video reels ko database me insert (seed) karti hai.
+ * ============================================================================
+ */
 
+const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+const { MONGODB_URI, isProduction } = require('../config/env');
+
+// The password every demo account is seeded with, for local checking and
+// testing. Not a secret: it only ever unlocks the seeded demo accounts.
+// Hinglish: Demo accounts ka password — sirf testing ke liye.
+const DEMO_PASSWORD = 'password123';
+
+/**
+ * The three demo kitchens, and the reels each one cooks. Every reel in
+ * Frontend/public/videos is listed here, so the feed shows the whole library
+ * rather than a handful of leftovers.
+ *
+ * Hinglish (Crux):
+ * Teen demo kitchens aur unki reels. Saari barah videos yahan attached hain,
+ * taaki feed me poori library dikhe.
+ */
+const DEMO_KITCHENS = [
+  {
+    name: 'Royal Biryani House',
+    ownerName: 'Chef Zaheer',
+    email: 'royalbiryani@foodreel.com',
+    phone: '+91 98765 43210',
+    address: '42 Royal Palace Road, Koramangala',
+    city: 'Bangalore',
+    cuisineType: 'Hyderabadi & North Indian',
+    menu: [
+      {
+        name: 'Hyderabadi Dum Biryani',
+        description: 'Sealed on dum for two hours. Saffron basmati, tender chicken, burani raita and mirchi ka salan on the side.',
+        price: 349,
+        videoUrl: '/videos/reel01.mp4',
+        category: 'Biryani'
+      },
+      {
+        name: 'Smoky Paneer Tikka Masala',
+        description: 'Charred tikka cubes finished in a tomato-cashew gravy, kasuri methi crushed in at the end.',
+        price: 329,
+        videoUrl: '/videos/reel04.mp4',
+        category: 'North Indian'
+      },
+      {
+        name: 'Crispy Masala Dosa',
+        description: 'Overnight fermented batter spread paper-thin on a cast-iron tawa, with potato masala and coconut chutney.',
+        price: 179,
+        videoUrl: '/videos/reel05.mp4',
+        category: 'South Indian'
+      },
+      {
+        name: 'Tandoori Butter Naan Basket',
+        description: 'Hand-stretched naan slapped onto the clay tandoor wall, pulled out blistered and brushed with butter.',
+        price: 99,
+        videoUrl: '/videos/reel06.mp4',
+        category: 'Breads'
+      }
+    ]
+  },
+  {
+    name: 'Burger Palace',
+    ownerName: 'Chef Marco',
+    email: 'burgerpalace@foodreel.com',
+    phone: '+91 76543 21000',
+    address: '7 Flame Lane, HSR Layout',
+    city: 'Bangalore',
+    cuisineType: 'Grill & Wood-Fired',
+    menu: [
+      {
+        name: 'Flame-Grilled Double Cheeseburger',
+        description: 'Two smashed patties straight off the open flame, aged cheddar melted on top, pickles and house sauce.',
+        price: 299,
+        videoUrl: '/videos/reel02.mp4',
+        category: 'Burgers'
+      },
+      {
+        name: 'Wood-Fired Margherita Pizza',
+        description: 'Naples-style 60-hour dough, San Marzano tomato, fior di latte and basil, blistered in 90 seconds.',
+        price: 449,
+        videoUrl: '/videos/reel03.mp4',
+        category: 'Pizza'
+      },
+      {
+        name: 'Creamy Alfredo Penne',
+        description: 'Penne folded through a slow-reduced cream and parmesan sauce, cracked pepper and herbs to finish.',
+        price: 359,
+        videoUrl: '/videos/reel07.mp4',
+        category: 'Pasta'
+      },
+      {
+        name: 'Molten Chocolate Lava Cake',
+        description: 'Warm 70% dark chocolate cake with a liquid centre, finished with a ganache pour at the table.',
+        price: 249,
+        videoUrl: '/videos/reel10.mp4',
+        category: 'Desserts'
+      }
+    ]
+  },
+  {
+    name: 'Wok and Roll',
+    ownerName: 'Chef Lin',
+    email: 'wokandroll@foodreel.com',
+    phone: '+91 88009 11223',
+    address: '77 Steam Street, Whitefield',
+    city: 'Bangalore',
+    cuisineType: 'Asian Street Food & Drinks',
+    menu: [
+      {
+        name: 'Wok-Tossed Hakka Noodles',
+        description: 'High-flame wok toss with julienned vegetables and a soy-chilli glaze that takes under three minutes.',
+        price: 269,
+        videoUrl: '/videos/reel08.mp4',
+        category: 'Chinese'
+      },
+      {
+        name: 'Steamed Chicken Momos',
+        description: 'Hand-pleated dumplings steamed in bamboo baskets, served with a fiery roasted tomato chutney.',
+        price: 199,
+        videoUrl: '/videos/reel09.mp4',
+        category: 'Momos'
+      },
+      {
+        name: 'Iced Caramel Cold Coffee',
+        description: 'Double espresso poured over ice and milk, salted caramel swirled through, no syrup shortcuts.',
+        price: 189,
+        videoUrl: '/videos/reel11.mp4',
+        category: 'Beverages'
+      },
+      {
+        name: 'Berry Burst Mocktail',
+        description: 'Muddled wild berries, lime and soda poured in slow motion over crushed ice. Zero syrup, zero alcohol.',
+        price: 229,
+        videoUrl: '/videos/reel12.mp4',
+        category: 'Beverages'
+      }
+    ]
+  }
+];
+
+/**
+ * seedInitialData Function
+ * English: Registers the demo kitchens and attaches every reel in the library
+ * to one of them. Safe to run on every boot: it replaces only the reels it
+ * owns and never touches a dish a real partner uploaded.
+ *
+ * Hinglish (Crux):
+ * Demo kitchens register karta hai aur library ki saari reels unke saath
+ * attach karta hai. Har boot par safe hai — sirf apni hi seeded reels replace
+ * karta hai, kisi asli partner ki upload ki hui dish ko nahi chhedta.
+ */
 async function seedInitialData() {
   try {
     const Partner = require('../models/partnerSchema');
     const Food = require('../models/foodSchema');
+    const User = require('../models/userSchema');
 
-    // Remove legacy incorrect dummy food entries where video1 was named burger or video2 pizza
-    await Food.deleteMany({ videoUrl: { $in: ['/videos/video1.mp4', '/videos/video2.mp4', '/videos/video3.mp4', '/videos/video4.mp4'] } });
+    // Demo accounts are stored exactly the way a real signup stores them:
+    // bcrypt hashed. Seeding the plain string meant every demo login failed,
+    // because loginPartner() checks it with bcrypt.compare().
+    // Hinglish: Demo password ko bcrypt se hash karke save karte hain. Pehle
+    // plain text save hota tha, isliye demo login par 401 aata tha.
+    const demoHash = await bcrypt.hash(DEMO_PASSWORD, 10);
+    const isHashed = (value) => /^\$2[aby]?\$/.test(value || '');
 
-    console.log('🌱 Seeding accurate food partners & reels into MongoDB...');
+    console.log('🌱 Seeding demo kitchens & the full reel library into MongoDB...');
 
-    // Seed partners with correct store info
-    let partner1 = await Partner.findOne({ name: 'Royal Biryani House' });
-    if (!partner1) {
-      partner1 = await Partner.create({
-        name: 'Royal Biryani House',
-        ownerName: 'Chef Zaheer',
-        email: 'royalbiryani@foodreel.com',
-        password: 'password123',
-        phone: '+91 98765 43210',
-        address: '42 Royal Palace Road, Koramangala',
-        city: 'Bangalore',
-        cuisineType: 'Hyderabadi Biryani'
-      });
+    // Kitchens that were seeded under older names and are no longer used.
+    // Their reels go with them, so the feed does not keep showing a kitchen
+    // that is not in the catalogue any more.
+    const retiredNames = ['The Biryani Express', 'The Liquid Lounge'];
+    const retired = await Partner.find({ name: { $in: retiredNames } }).select('_id');
+    if (retired.length > 0) {
+      await Food.deleteMany({ foodPartner: { $in: retired.map((r) => r._id) } });
+      await Partner.deleteMany({ _id: { $in: retired.map((r) => r._id) } });
+      console.log(`🧹 Removed ${retired.length} retired demo kitchen(s) and their reels`);
     }
 
-    let partner2 = await Partner.findOne({ name: 'The Biryani Express' });
-    if (!partner2) {
-      partner2 = await Partner.create({
-        name: 'The Biryani Express',
-        ownerName: 'Chef Tariq',
-        email: 'biryaniexpress@foodreel.com',
-        password: 'password123',
-        phone: '+91 87654 32100',
-        address: '18 Grand Avenue, Indiranagar',
-        city: 'Bangalore',
-        cuisineType: 'Mughlai & Biryani'
-      });
-    }
+    // Legacy reels that pointed at the old video1-4 files.
+    await Food.deleteMany({
+      videoUrl: { $in: ['/videos/video1.mp4', '/videos/video2.mp4', '/videos/video3.mp4', '/videos/video4.mp4'] }
+    });
 
-    let partner3 = await Partner.findOne({ name: 'Burger Palace' });
-    if (!partner3) {
-      partner3 = await Partner.create({
-        name: 'Burger Palace',
-        ownerName: 'Chef Marco',
-        email: 'burgerpalace@foodreel.com',
-        password: 'password123',
-        phone: '+91 76543 21000',
-        address: '7 Flame Lane, HSR Layout',
-        city: 'Bangalore',
-        cuisineType: 'American Grill'
-      });
-    }
+    let partnersReady = 0;
+    let reelsReady = 0;
 
-    let partner4 = await Partner.findOne({ name: 'The Liquid Lounge' });
-    if (!partner4) {
-      partner4 = await Partner.create({
-        name: 'The Liquid Lounge',
-        ownerName: 'Mixologist Riya',
-        email: 'liquidlounge@foodreel.com',
-        password: 'password123',
-        phone: '+91 65432 10000',
-        address: '99 Chill Drive, Whitefield',
-        city: 'Bangalore',
-        cuisineType: 'Beverages & Cocktails'
-      });
-    }
+    for (const kitchen of DEMO_KITCHENS) {
+      // Register the kitchen if it is new, and repair it if it was seeded
+      // before the password was hashed.
+      // Hinglish: Kitchen naya ho to register karo, purana ho to uska
+      // plain-text password theek kar do.
+      let partner = await Partner.findOne({ email: kitchen.email });
 
-    // Seed food items with accurate video content mapping
-    await Food.create([
-      {
-        name: 'Hyderabadi Dum Biryani',
-        description: 'Fragrant basmati rice cooked with rich aromatic spices, tender meat, saffron, and fresh herbs.',
-        price: 349,
-        videoUrl: '/videos/video1.mp4',
-        category: 'Biryani',
-        foodPartner: partner1._id,
-        likesCount: 0,
-        savesCount: 0
-      },
-      {
-        name: 'Special Dum Biryani Plate',
-        description: 'Slow-cooked authentic handi biryani served piping hot with raita and spicy salan.',
-        price: 399,
-        videoUrl: '/videos/video2.mp4',
-        category: 'Biryani',
-        foodPartner: partner2._id,
-        likesCount: 0,
-        savesCount: 0
-      },
-      {
-        name: 'Sizzling Double Cheese Burger',
-        description: 'Juicy flame-grilled gourmet burger loaded with melted cheddar, fresh lettuce, pickles, and secret sauce.',
-        price: 299,
-        videoUrl: '/videos/video3.mp4',
-        category: 'Burgers',
-        foodPartner: partner3._id,
-        likesCount: 0,
-        savesCount: 0
-      },
-      {
-        name: 'Artisanal Berry Mocktail',
-        description: 'Refreshing handcrafted summer drink infused with wild berries, floral lavender, citrus, and sparkling soda.',
-        price: 249,
-        videoUrl: '/videos/video4.mp4',
-        category: 'Beverages',
-        foodPartner: partner4._id,
-        likesCount: 0,
-        savesCount: 0
+      if (!partner) {
+        partner = await Partner.create({
+          name: kitchen.name,
+          ownerName: kitchen.ownerName,
+          email: kitchen.email,
+          password: demoHash,
+          phone: kitchen.phone,
+          address: kitchen.address,
+          city: kitchen.city,
+          cuisineType: kitchen.cuisineType
+        });
+        console.log(`🏪 Registered demo kitchen: ${kitchen.name} <${kitchen.email}>`);
+      } else if (!isHashed(partner.password)) {
+        await Partner.updateOne({ _id: partner._id }, { $set: { password: demoHash } });
+        console.log(`🔧 Repaired unhashed password for ${kitchen.email}`);
       }
-    ]);
 
-    console.log('✅ Accurate food partners & reels seeded successfully into MongoDB!');
+      partnersReady += 1;
+
+      // Replace this kitchen's seeded reels, leaving anything the partner
+      // uploaded themselves untouched.
+      const seededUrls = kitchen.menu.map((dish) => dish.videoUrl);
+      await Food.deleteMany({ videoUrl: { $in: seededUrls } });
+      await Food.create(
+        kitchen.menu.map((dish) => ({
+          ...dish,
+          foodPartner: partner._id,
+          likesCount: 0,
+          savesCount: 0
+        }))
+      );
+      reelsReady += kitchen.menu.length;
+    }
+
+    // A diner account to sign in with. Without this there was no way to test
+    // the viewer side without registering by hand first.
+    // Hinglish: Ek demo diner account, taaki user side bina naya signup kiye
+    // test kiya ja sake.
+    const demoUserEmail = 'demo@foodreel.com';
+    const demoUser = await User.findOne({ email: demoUserEmail }).select('_id password');
+    if (!demoUser) {
+      await User.create({ username: 'demo_foodie', email: demoUserEmail, password: demoHash });
+      console.log(`👤 Demo diner account created: ${demoUserEmail}`);
+    } else if (!isHashed(demoUser.password)) {
+      await User.updateOne({ _id: demoUser._id }, { $set: { password: demoHash } });
+      console.log(`🔧 Repaired unhashed demo diner password: ${demoUserEmail}`);
+    }
+
+    console.log(`✅ ${partnersReady} kitchens and ${reelsReady} reels ready in MongoDB`);
+    // Printed for local development only; a hosted server's logs are not the
+    // place for a working password, even a demo one.
+    // Hinglish: Ye line sirf local development me — hosted server ke logs me
+    // chalne wala password chhapna theek nahi.
+    if (!isProduction) {
+      console.log(`🔑 Demo logins — diner: ${demoUserEmail} | kitchens: ${DEMO_KITCHENS.map((k) => k.email).join(', ')} | password: ${DEMO_PASSWORD}`);
+    }
   } catch (err) {
     console.error('Seeding error:', err);
   }
 }
 
+/**
+ * dbconnect Function
+ * English: Connects to MongoDB using Mongoose with local fallback or cloud Atlas URI.
+ * Calls seedInitialData once connected.
+ *
+ * Hinglish (Crux):
+ * Ye function Mongoose ke through MongoDB database ko connect karta hai,
+ * aur connect hote hi seedInitialData function ko run karta hai.
+ */
 function dbconnect() {
-  const mongoURI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/reel';
-
-  if (!process.env.MONGODB_URI) {
-    console.warn('⚠️ WARNING: MONGODB_URI environment variable is NOT set. Falling back to local mongodb://127.0.0.1:27017/reel.');
-    console.warn('👉 If deployed on Render/Cloud, add MONGODB_URI (e.g. MongoDB Atlas connection string) to your Render Environment Variables!');
-  }
+  /**
+   * redact
+   * English: Strips the credentials out of a connection string before it is
+   *          logged. The success line used to print the whole MONGODB_URI,
+   *          which on a hosted server wrote the database username and password
+   *          into the deployment logs in plain text.
+   * Hinglish: Connection string me se username/password hata deta hai. Pehle
+   *           poora MONGODB_URI log hota tha — matlab Render ke logs me database
+   *           ka password plain text me chhap jata tha.
+   */
+  const redact = (uri) => uri.replace(/\/\/[^@/]+@/, '//<credentials>@');
 
   mongoose
-    .connect(mongoURI)
+    .connect(MONGODB_URI)
     .then(() => {
-      console.log(`✅ MongoDB connected successfully to: ${mongoURI}`);
+      console.log(`✅ MongoDB connected successfully to: ${redact(MONGODB_URI)}`);
+      // Demo seeding is for local development and demo deployments. Set
+      // SEED_DEMO_DATA=false to stop it rewriting the dish collection on boot.
+      // Hinglish: Demo seeding development/demo ke liye hai. Production me band
+      // karna ho to SEED_DEMO_DATA=false set kar dena.
+      if (process.env.SEED_DEMO_DATA === 'false') {
+        console.log('⏭️  Demo seeding skipped (SEED_DEMO_DATA=false)');
+        return;
+      }
       seedInitialData();
     })
     .catch((err) => {
       console.error('❌ MongoDB connection error:', err.message);
-      if (!process.env.MONGODB_URI) {
-        console.error('💡 TIP: Set MONGODB_URI in your production environment (Render dashboard -> Environment -> Add Environment Variable MONGODB_URI).');
+      if (isProduction) {
+        console.error('💡 TIP: check MONGODB_URI in your hosting provider\'s environment settings, and that this server\'s IP is allowed in MongoDB Atlas -> Network Access.');
       }
     });
 }
