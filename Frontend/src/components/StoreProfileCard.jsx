@@ -1,18 +1,61 @@
+/**
+ * FILE: src/components/StoreProfileCard.jsx
+ * ============================================================================
+ * English:
+ * Reusable Store / Restaurant Profile Card Component.
+ * Can be rendered either as an inline modal drawer or an embedded widget.
+ * Features:
+ * 1. Maroon/Reddish themed header card with store avatar and stacked pill badges
+ * 2. Key stats: Total meals and estimated customer served metrics
+ * 3. 3x3 video grid showcasing all reels belonging to this food partner
+ * 4. Interactive video previews: plays automatically on hover, pauses on leave
+ * 5. Click handler allowing users to jump directly to any selected video reel
+ *
+ * Hinglish (Crux):
+ * Ye restaurant ka popup profile card component hai.
+ * Isme restaurant ka naam, address, total meals, aur us restaurant ke saare food
+ * videos ka 3x3 grid dikhta hai. Kisi video par mouse le jaane se wo auto-play hota hai
+ * aur click karne par wo reel play ho jati hai.
+ * ============================================================================
+ */
+
 import React, { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config/api'
 
+/**
+ * StoreProfileCard Component
+ * English: Fetches and displays store details, meals list, and interactive video thumbnail grid.
+ * Hinglish (Crux): Props ke through partnerId leta hai aur restaurant ka profile card banata hai.
+ *
+ * @param {string} partnerId - MongoDB ObjectId of the Food Partner
+ * @param {object} initialPartner - Pre-loaded partner object (optional)
+ * @param {array} initialFoods - Pre-loaded dishes array (optional)
+ * @param {array} allReels - Global list of reels to cross-reference and filter
+ * @param {function} onSelectVideo - Callback when a video thumbnail is clicked
+ * @param {function} onClose - Callback when close 'X' button is clicked
+ */
 const StoreProfileCard = ({ partnerId, initialPartner, initialFoods, allReels = [], onSelectVideo, onClose }) => {
+  // State: holds current partner store details
+  // Hinglish: Restaurant ki details (naam, address, etc.) store karta hai
   const [partner, setPartner] = useState(initialPartner || null)
+
+  // State: holds the array of food items & video reels for this partner
+  // Hinglish: Is restaurant ke saare dishes aur videos ki list
   const [foods, setFoods] = useState(initialFoods || [])
+
+  // State: loading spinner indicator while fetching from API
+  // Hinglish: API se data aane tak loading spinner dikhata hai
   const [loading, setLoading] = useState(!initialPartner && !!partnerId)
 
-
+  // Effect: Fetches partner data from API and merges with existing reels
+  // Hinglish: PartnerId change hone par backend se restaurant ki details aur reels load karta hai
   useEffect(() => {
     let isMounted = true;
     const targetName = initialPartner?.name || partner?.name;
     const targetId = partnerId || initialPartner?._id || partner?._id;
 
     // Filter system reels for this store
+    // Hinglish: Global reels me se is restaurant ke matching reels nikal rahe hain
     const matchedFromSystem = allReels.filter(r => {
       if (!r.foodPartner) return false;
       if (targetId && (r.foodPartner._id === targetId || r.foodPartner === targetId)) return true;
@@ -31,6 +74,7 @@ const StoreProfileCard = ({ partnerId, initialPartner, initialFoods, allReels = 
             const fetchedFoods = data.foods || [];
             
             // Combine backend foods and system reels
+            // Hinglish: Backend se aayi dishes aur frontend system reels ko merge kar rahe hain
             const combined = [...fetchedFoods];
             matchedFromSystem.forEach(sysFood => {
               if (!combined.some(f => f._id === sysFood._id || f.name === sysFood.name)) {
@@ -69,55 +113,45 @@ const StoreProfileCard = ({ partnerId, initialPartner, initialFoods, allReels = 
     return () => { isMounted = false; };
   }, [partnerId, initialPartner, allReels])
 
+  // Render loading placeholder if data is fetching
+  // Hinglish: Data load hone tak loading screen return karta hai
   if (loading) {
     return (
-      <div className="store-profile-card" style={{ padding: '3rem', textAlign: 'center', color: '#fff' }}>
-        <i className="ri-loader-4-line spin-icon" style={{ fontSize: '2rem', display: 'block', marginBottom: '1rem' }}></i>
-        <p>Loading Store Profile...</p>
+      <div className="store-profile-card spc-loading" role="status">
+        <i className="ri-loader-4-line spin-icon" aria-hidden="true"></i>
+        <p>Loading this kitchen</p>
       </div>
     )
   }
 
   const currentPartner = partner || initialPartner || {}
-  const businessName = currentPartner.name || 'Sweet Cravings'
-  const addressText = currentPartner.address 
+  // These used to fall back to a different kitchen's name and street address.
+  // Hinglish: Pehle yahan kisi doosri dukaan ka naam aur address fallback me aata tha.
+  const businessName = currentPartner.name || 'This kitchen'
+  const addressText = currentPartner.address
     ? (currentPartner.city ? `${currentPartner.address}, ${currentPartner.city}` : currentPartner.address)
-    : '99 Dessert Drive, Whitefield'
+    : currentPartner.city || 'Address not listed'
 
-  const totalMeals = foods.length || currentPartner.totalMeals || 43;
-
-  // Dynamic customer served count based on store name
-  const getCustomerServed = (name) => {
-    if (currentPartner.customerServe) return currentPartner.customerServe;
-    if (!name) return '15K';
-    let hash = 0;
-    for (let i = 0; i < name.length; i++) {
-      hash = name.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    const count = (Math.abs(hash) % 35 + 10);
-    return `${count}K`;
-  }
-
-  const customerServe = getCustomerServed(businessName);
+  // Both figures below used to be invented: the dish count fell back to a
+  // literal 43, and "customers served" was a hash of the store's name shown
+  // to diners as fact. These are counted off the menu instead.
+  // Hinglish: Pehle dono numbers jhoothe the — dish count fallback 43 tha aur
+  // "customer serve" store ke naam ka hash tha. Ab asli menu se ginte hain.
+  const totalMeals = foods.length
+  const totalLikes = foods.reduce((sum, f) => sum + (f.likesCount || 0), 0)
 
   return (
     <div className="store-profile-card">
       {/* Reddish/Maroon Header Card matching exact user screenshot */}
       <div className="store-profile-header">
         {onClose && (
-          <button 
-            onClick={onClose} 
-            style={{ 
-              float: 'right', 
-              background: 'transparent', 
-              border: 'none', 
-              color: '#fff', 
-              fontSize: '1.4rem', 
-              cursor: 'pointer',
-              marginTop: '-0.5rem'
-            }}
+          <button
+            type="button"
+            className="spc-close"
+            onClick={onClose}
+            aria-label="Close"
           >
-            <i className="ri-close-line"></i>
+            <i className="ri-close-line" aria-hidden="true"></i>
           </button>
         )}
 
@@ -139,16 +173,18 @@ const StoreProfileCard = ({ partnerId, initialPartner, initialFoods, allReels = 
         </div>
 
         {/* Stats Row */}
-        <div className="store-stats-row">
+        <dl className="store-stats-row">
           <div className="store-stat-box">
-            <span className="store-stat-label">total meals</span>
-            <span className="store-stat-value">{totalMeals}</span>
+            <dt className="store-stat-label">On the menu</dt>
+            <dd className="store-stat-value tabular">{totalMeals}</dd>
           </div>
           <div className="store-stat-box">
-            <span className="store-stat-label">customer serve</span>
-            <span className="store-stat-value">{customerServe}</span>
+            <dt className="store-stat-label">Likes</dt>
+            <dd className="store-stat-value tabular">
+              {totalLikes.toLocaleString('en-IN')}
+            </dd>
           </div>
-        </div>
+        </dl>
 
         {/* Divider line separating Header from Video Section */}
         <div className="store-header-divider"></div>
@@ -159,10 +195,12 @@ const StoreProfileCard = ({ partnerId, initialPartner, initialFoods, allReels = 
         <div className="store-video-grid">
           {foods.length > 0 ? (
             foods.map((food, index) => (
-              <div 
-                key={food._id || index} 
+              <button
+                type="button"
+                key={food._id || index}
                 className="store-video-card"
                 onClick={() => onSelectVideo && onSelectVideo(food)}
+                aria-label={`Play ${food.name || 'this reel'}`}
               >
                 {food.videoUrl ? (
                   <video 
@@ -174,19 +212,20 @@ const StoreProfileCard = ({ partnerId, initialPartner, initialFoods, allReels = 
                     onMouseOut={e => e.target.pause()} 
                   />
                 ) : (
-                  <span className="store-video-label-placeholder">video</span>
+                  <span className="store-video-label-placeholder">No reel</span>
                 )}
                 
                 <div className="store-video-overlay-info">
-                  <span className="store-video-title">{food.name || 'video'}</span>
-                  {food.price && <span className="store-video-price">₹{food.price}</span>}
+                  <span className="store-video-title">{food.name || 'Dish'}</span>
+                  {food.price && (
+                    <span className="store-video-price tabular">₹{food.price}</span>
+                  )}
                 </div>
-              </div>
+              </button>
             ))
           ) : (
-            <div style={{ gridColumn: '1 / -1', padding: '2.5rem 1rem', textAlign: 'center', color: '#94a3b8' }}>
-              <i className="ri-film-line" style={{ fontSize: '2rem', display: 'block', marginBottom: '0.4rem', color: '#475569' }}></i>
-              <p style={{ fontSize: '0.9rem', fontWeight: 600, color: '#e2e8f0' }}>No videos available for this store yet</p>
+            <div className="spc-blank">
+              <p>This kitchen has not posted any reels yet.</p>
             </div>
           )}
         </div>

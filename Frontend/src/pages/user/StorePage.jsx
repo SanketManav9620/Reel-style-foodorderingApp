@@ -1,87 +1,188 @@
+/**
+ * FILE: src/pages/user/StorePage.jsx
+ * ============================================================================
+ * English:
+ * Dedicated Store & Restaurant Public Profile Page.
+ * Displays an individual food partner's full brand identity, catalog, and dishes:
+ * 1. Reads dynamic route param `partnerId` using `useParams()`
+ * 2. Fetches store profile details, total meal count, and all food reel videos from `/food/partner/:id`
+ * 3. Shows store banner, avatar, restaurant verified badge, contact button, and address pills
+ * 4. Category filtering bar (e.g. 'All', 'Biryani', 'Burgers', 'Beverages')
+ * 5. Video reel grid with mouse hover playback and click-to-open HD video player modal
+ * 6. Fallback catalogs for demo stores to guarantee full visual fidelity even without internet
+ *
+ * Hinglish (Crux):
+ * Ye kisi restaurant/food partner ka complete Store Profile page hai.
+ * Yahan dukan ka naam, address, cuisine category, total dishes, aur unke saare video reels
+ * dikhte hain. User categories ke hisab se filter kar sakta hai aur kisi bhi dish ka reel play kar sakta hai.
+ * ============================================================================
+ */
+
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { API_BASE_URL } from '../../config/api'
 
-// Dedicated store video catalog - strictly separated per store!
+// Dedicated store video catalog - strictly separated per store for offline/demo robustness!
+// Hinglish: Demo stores ke dish catalogs taaki backend na chalne par bhi demo kaam kare
 const storeCatalogMap = {
-  'the liquid lounge': [
-    {
-      _id: 'll1',
-      name: 'Artisanal Berry Mocktail',
-      description: 'Refreshing handcrafted summer drink infused with wild berries, floral lavender, citrus, and sparkling soda.',
-      price: 249,
-      videoUrl: '/videos/video4.mp4',
-      likesCount: '31.5k',
-      category: 'Beverages'
-    },
-    {
-      _id: 'll2',
-      name: 'Tropical Citrus Cooler',
-      description: 'Zesty orange, passionfruit, and mint cooler served over crushed ice.',
-      price: 199,
-      videoUrl: '/videos/video4.mp4',
-      likesCount: '18.8k',
-      category: 'Beverages'
-    }
-  ],
-  'burger palace': [
-    {
-      _id: 'bp1',
-      name: 'Sizzling Double Cheese Burger',
-      description: 'Juicy flame-grilled gourmet burger loaded with melted cheddar, fresh lettuce, pickles, and secret sauce.',
-      price: 299,
-      videoUrl: '/videos/video3.mp4',
-      likesCount: '24.2k',
-      category: 'Burgers'
-    },
-    {
-      _id: 'bp2',
-      name: 'Smokey Bacon Cheese Smash Burger',
-      description: 'Double crispy smashed beef patties with cheddar cheese and smoked bacon.',
-      price: 349,
-      videoUrl: '/videos/video3.mp4',
-      likesCount: '22.1k',
-      category: 'Burgers'
-    }
-  ],
   'royal biryani house': [
     {
       _id: 'rb1',
       name: 'Hyderabadi Dum Biryani',
-      description: 'Fragrant basmati rice cooked with rich aromatic spices, tender meat, saffron, and fresh herbs.',
+      description: 'Sealed on dum for two hours. Saffron basmati, tender chicken, burani raita and mirchi ka salan on the side.',
       price: 349,
-      videoUrl: '/videos/video1.mp4',
+      videoUrl: '/videos/reel01.mp4',
       likesCount: '14.2k',
       category: 'Biryani'
     },
     {
       _id: 'rb2',
       name: 'Mutton Shahi Dum Biryani',
-      description: 'Slow-cooked succulent mutton chunks layered with long grain basmati rice and fried onions.',
+      description: 'Slow-cooked mutton layered with long grain basmati, fried onions and a saffron milk finish.',
       price: 449,
-      videoUrl: '/videos/video1.mp4',
+      videoUrl: '/videos/reel01.mp4',
       likesCount: '19.3k',
       category: 'Biryani'
     }
   ],
-  'the biryani express': [
+  'burger palace': [
     {
-      _id: 'be1',
-      name: 'Special Dum Biryani Plate',
-      description: 'Slow-cooked authentic handi biryani served piping hot with raita and spicy salan.',
-      price: 399,
-      videoUrl: '/videos/video2.mp4',
-      likesCount: '18.9k',
-      category: 'Biryani'
+      _id: 'bp1',
+      name: 'Flame-Grilled Double Cheeseburger',
+      description: 'Two smashed patties straight off the open flame, aged cheddar melted on top, pickles and house sauce.',
+      price: 299,
+      videoUrl: '/videos/reel02.mp4',
+      likesCount: '24.2k',
+      category: 'Burgers'
     },
     {
-      _id: 'be2',
-      name: 'Chicken 65 Special Platter',
-      description: 'Crispy spicy fried chicken tossed in curry leaves, garlic, and yogurt sauce.',
-      price: 299,
-      videoUrl: '/videos/video2.mp4',
-      likesCount: '15.8k',
-      category: 'Starters'
+      _id: 'bp2',
+      name: 'Smoky Bacon Smash Burger',
+      description: 'Crisp-edged smashed patties with cheddar, smoked bacon and caramelised onion.',
+      price: 349,
+      videoUrl: '/videos/reel02.mp4',
+      likesCount: '22.1k',
+      category: 'Burgers'
+    }
+  ],
+  'napoli oven co.': [
+    {
+      _id: 'np1',
+      name: 'Wood-Fired Margherita Pizza',
+      description: 'Naples-style 60-hour dough, San Marzano tomato, fior di latte and basil, blistered in 90 seconds.',
+      price: 449,
+      videoUrl: '/videos/reel03.mp4',
+      likesCount: '20.4k',
+      category: 'Pizza'
+    },
+    {
+      _id: 'np2',
+      name: 'Creamy Alfredo Penne',
+      description: 'Penne folded through a slow-reduced cream and parmesan sauce, cracked pepper and herbs to finish.',
+      price: 359,
+      videoUrl: '/videos/reel07.mp4',
+      likesCount: '14.8k',
+      category: 'Pasta'
+    }
+  ],
+  'tandoor tales': [
+    {
+      _id: 'tt1',
+      name: 'Smoky Paneer Tikka Masala',
+      description: 'Charred tikka cubes finished in a tomato-cashew gravy, kasuri methi crushed in at the end.',
+      price: 329,
+      videoUrl: '/videos/reel04.mp4',
+      likesCount: '17.6k',
+      category: 'North Indian'
+    },
+    {
+      _id: 'tt2',
+      name: 'Tandoori Butter Naan Basket',
+      description: 'Hand-stretched naan slapped onto the clay tandoor wall, pulled out blistered and brushed with butter.',
+      price: 99,
+      videoUrl: '/videos/reel06.mp4',
+      likesCount: '9.4k',
+      category: 'Breads'
+    }
+  ],
+  'dosa junction': [
+    {
+      _id: 'dj1',
+      name: 'Crispy Masala Dosa',
+      description: 'Overnight fermented batter spread paper-thin on a cast-iron tawa, with potato masala and coconut chutney.',
+      price: 179,
+      videoUrl: '/videos/reel05.mp4',
+      likesCount: '26.3k',
+      category: 'South Indian'
+    },
+    {
+      _id: 'dj2',
+      name: 'Ghee Roast Podi Dosa',
+      description: 'Dosa roasted in nutty ghee and dusted with hot molagapodi, folded at the counter.',
+      price: 199,
+      videoUrl: '/videos/reel05.mp4',
+      likesCount: '12.7k',
+      category: 'South Indian'
+    }
+  ],
+  'wok and roll': [
+    {
+      _id: 'wr1',
+      name: 'Wok-Tossed Hakka Noodles',
+      description: 'High-flame wok toss with julienned vegetables and a soy-chilli glaze that takes under three minutes.',
+      price: 269,
+      videoUrl: '/videos/reel08.mp4',
+      likesCount: '22.1k',
+      category: 'Chinese'
+    },
+    {
+      _id: 'wr2',
+      name: 'Steamed Chicken Momos',
+      description: 'Hand-pleated dumplings steamed in bamboo baskets, served with a fiery roasted tomato chutney.',
+      price: 199,
+      videoUrl: '/videos/reel09.mp4',
+      likesCount: '18.9k',
+      category: 'Momos'
+    }
+  ],
+  'sugar and spoon': [
+    {
+      _id: 'ss1',
+      name: 'Molten Chocolate Lava Cake',
+      description: 'Warm 70% dark chocolate cake with a liquid centre, finished with a ganache pour at the table.',
+      price: 249,
+      videoUrl: '/videos/reel10.mp4',
+      likesCount: '35.6k',
+      category: 'Desserts'
+    },
+    {
+      _id: 'ss2',
+      name: 'Belgian Chocolate Brownie',
+      description: 'Dense fudge brownie baked with Belgian couverture, served warm with a chocolate drizzle.',
+      price: 189,
+      videoUrl: '/videos/reel10.mp4',
+      likesCount: '21.2k',
+      category: 'Desserts'
+    }
+  ],
+  'the liquid lounge': [
+    {
+      _id: 'll1',
+      name: 'Iced Caramel Cold Coffee',
+      description: 'Double espresso poured over ice and milk, salted caramel swirled through, no syrup shortcuts.',
+      price: 189,
+      videoUrl: '/videos/reel11.mp4',
+      likesCount: '27.4k',
+      category: 'Beverages'
+    },
+    {
+      _id: 'll2',
+      name: 'Berry Burst Mocktail',
+      description: 'Muddled wild berries, lime and soda poured in slow motion over crushed ice. Zero syrup, zero alcohol.',
+      price: 229,
+      videoUrl: '/videos/reel12.mp4',
+      likesCount: '31.5k',
+      category: 'Beverages'
     }
   ]
 }
@@ -100,17 +201,6 @@ const demoStoresMap = {
   },
   'demo2': {
     _id: 'demo2',
-    name: 'The Biryani Express',
-    ownerName: 'Chef Tariq',
-    phone: '+91 87654 32100',
-    address: '18 Grand Avenue, Indiranagar',
-    city: 'Bangalore',
-    cuisineType: 'Mughlai & Biryani',
-    rating: '4.8 ★',
-    customerServe: '18.9K'
-  },
-  'demo3': {
-    _id: 'demo3',
     name: 'Burger Palace',
     ownerName: 'Chef Marco',
     phone: '+91 76543 21000',
@@ -120,14 +210,69 @@ const demoStoresMap = {
     rating: '4.9 ★',
     customerServe: '24.1K'
   },
+  'demo3': {
+    _id: 'demo3',
+    name: 'Napoli Oven Co.',
+    ownerName: 'Chef Luca',
+    phone: '+91 90123 45678',
+    address: '12 Stone Oven Street, Indiranagar',
+    city: 'Bangalore',
+    cuisineType: 'Wood-Fired Italian',
+    rating: '4.8 ★',
+    customerServe: '20.4K'
+  },
   'demo4': {
     _id: 'demo4',
+    name: 'Tandoor Tales',
+    ownerName: 'Chef Harleen',
+    phone: '+91 98111 22334',
+    address: '5 Clay Oven Cross, Jayanagar',
+    city: 'Bangalore',
+    cuisineType: 'North Indian Tandoor',
+    rating: '4.8 ★',
+    customerServe: '17.6K'
+  },
+  'demo5': {
+    _id: 'demo5',
+    name: 'Dosa Junction',
+    ownerName: 'Chef Murugan',
+    phone: '+91 97400 55667',
+    address: '31 Tawa Lane, Malleshwaram',
+    city: 'Bangalore',
+    cuisineType: 'South Indian',
+    rating: '4.7 ★',
+    customerServe: '26.3K'
+  },
+  'demo6': {
+    _id: 'demo6',
+    name: 'Wok and Roll',
+    ownerName: 'Chef Lin',
+    phone: '+91 88009 11223',
+    address: '77 Steam Street, Whitefield',
+    city: 'Bangalore',
+    cuisineType: 'Asian Street Food',
+    rating: '4.7 ★',
+    customerServe: '22.1K'
+  },
+  'demo7': {
+    _id: 'demo7',
+    name: 'Sugar and Spoon',
+    ownerName: 'Chef Aarav',
+    phone: '+91 95550 33445',
+    address: '9 Cocoa Walk, Koramangala',
+    city: 'Bangalore',
+    cuisineType: 'Desserts & Bakes',
+    rating: '4.9 ★',
+    customerServe: '35.6K'
+  },
+  'demo8': {
+    _id: 'demo8',
     name: 'The Liquid Lounge',
     ownerName: 'Mixologist Riya',
     phone: '+91 65432 10000',
-    address: '99 Chill Drive, Whitefield',
+    address: '99 Chill Drive, Indiranagar',
     city: 'Bangalore',
-    cuisineType: 'Beverages & Cocktails',
+    cuisineType: 'Beverages & Shakes',
     rating: '4.9 ★',
     customerServe: '31.5K'
   }
@@ -144,6 +289,49 @@ const StorePage = () => {
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [activeReelModal, setActiveReelModal] = useState(null)
   const [isFollowing, setIsFollowing] = useState(false)
+
+  // Short confirmation after an action, instead of a window.alert().
+  // Hinglish: Action ke baad chhota confirmation — pehle yahan alert() tha.
+  const [toast, setToast] = useState('')
+
+  // A toast clears itself.
+  // Hinglish: Toast khud gayab ho jata hai.
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(''), 2400)
+    return () => clearTimeout(timer)
+  }, [toast])
+
+  // Escape closes the player.
+  // Hinglish: Escape dabane par video player band.
+  useEffect(() => {
+    if (!activeReelModal) return
+    const onEscape = (event) => {
+      if (event.key === 'Escape') setActiveReelModal(null)
+    }
+    window.addEventListener('keydown', onEscape)
+    return () => window.removeEventListener('keydown', onEscape)
+  }, [activeReelModal])
+
+  /**
+   * shareStore Handler
+   * English: Copies this kitchen's link, then confirms what actually happened.
+   * The old button claimed the link was copied without copying anything.
+   * Hinglish (Crux): Link asli me copy karta hai. Pehle ka button bas jhootha
+   * message dikhata tha, copy kuch nahi hota tha.
+   */
+  const shareStore = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: document.title, url: window.location.href })
+        return
+      }
+      await navigator.clipboard.writeText(window.location.href)
+      setToast('Link copied')
+    } catch {
+      setToast('Could not copy the link')
+    }
+  }
 
   useEffect(() => {
     let isMounted = true
@@ -240,17 +428,15 @@ const StorePage = () => {
   // Dynamic calculations for stats
   const totalMealsCount = foods.length
   
-  const getCustomerServed = (name) => {
-    if (partner?.customerServe) return partner.customerServe
-    let hash = 0
-    for (let i = 0; i < name.length; i++) {
-      hash = name.charCodeAt(i) + ((hash << 5) - hash)
-    }
-    const count = (Math.abs(hash) % 35 + 12)
-    return `${count}.4K`
-  }
-
-  const customerServed = getCustomerServed(storeName)
+  // The old build derived a "customers served" figure from a hash of the
+  // store's name and showed it to diners as fact. These are read off the
+  // menu instead, so every number on this page is true.
+  // Hinglish: Pehle store ke naam ka hash lagakar "customers served" ka
+  // jhootha number dikhaya ja raha tha. Ab sab numbers asli menu se aate hain.
+  const prices = foods.map((f) => Number(f.price)).filter((n) => Number.isFinite(n) && n > 0)
+  const lowestPrice = prices.length ? Math.min(...prices) : null
+  const highestPrice = prices.length ? Math.max(...prices) : null
+  const totalLikes = foods.reduce((sum, f) => sum + (f.likesCount || 0), 0)
 
   // Extract categories dynamically from the store's ACTUAL food items
   const availableCategories = ['All', ...Array.from(new Set(foods.map(f => f.category).filter(Boolean)))]
@@ -270,22 +456,27 @@ const StorePage = () => {
 
       {/* Floating Navigation Header Bar */}
       <nav className="sp-navbar">
-        <button className="sp-back-btn" onClick={() => navigate(-1)}>
-          <i className="ri-arrow-left-line"></i> Back to Feed
+        <button type="button" className="sp-back-btn" onClick={() => navigate(-1)}>
+          <i className="ri-arrow-left-line" aria-hidden="true"></i> Back
         </button>
 
         <div className="sp-nav-title">
-          <i className="ri-store-3-line" style={{ color: '#10b981' }}></i>
+          <i className="ri-store-3-line sp-nav-icon" aria-hidden="true"></i>
           <span>{storeName}</span>
         </div>
 
         <div className="sp-nav-actions">
-          <button className="sp-icon-btn" title="Share Store" onClick={() => alert('Store link copied to clipboard!')}>
-            <i className="ri-share-line"></i>
+          <button
+            type="button"
+            className="sp-icon-btn"
+            aria-label="Copy a link to this kitchen"
+            onClick={shareStore}
+          >
+            <i className="ri-share-line" aria-hidden="true"></i>
           </button>
-          <button className="sp-icon-btn" title="Call Store" onClick={() => window.open(`tel:${phone}`)}>
-            <i className="ri-phone-line"></i>
-          </button>
+          <a className="sp-icon-btn" href={`tel:${phone}`} aria-label="Call this kitchen">
+            <i className="ri-phone-line" aria-hidden="true"></i>
+          </a>
         </div>
       </nav>
 
@@ -327,29 +518,37 @@ const StorePage = () => {
               <span className="sp-meta-chip">
                 <i className="ri-goblet-line"></i> {cuisine}
               </span>
-              <span className="sp-meta-chip">
-                <i className="ri-star-fill" style={{ color: '#f59e0b' }}></i> 4.9 Rating
-              </span>
+              {partner?.city && (
+                <span className="sp-meta-chip">
+                  <i className="ri-map-pin-2-line" aria-hidden="true"></i> {partner.city}
+                </span>
+              )}
             </div>
 
             {/* Key Statistics Row Cards */}
-            <div className="sp-stats-grid">
+            <dl className="sp-stats-grid">
               <div className="sp-stat-card">
-                <span className="sp-stat-label">total meals</span>
-                <span className="sp-stat-value">{totalMealsCount}</span>
-                <span className="sp-stat-subtext">Listed Dishes</span>
+                <dt className="sp-stat-label">On the menu</dt>
+                <dd className="sp-stat-value tabular">{totalMealsCount}</dd>
+                <span className="sp-stat-subtext">
+                  {totalMealsCount === 1 ? 'dish' : 'dishes'}
+                </span>
               </div>
               <div className="sp-stat-card">
-                <span className="sp-stat-label">customer serve</span>
-                <span className="sp-stat-value">{customerServed}</span>
-                <span className="sp-stat-subtext">Happy Foodies</span>
+                <dt className="sp-stat-label">Prices from</dt>
+                <dd className="sp-stat-value tabular">
+                  {lowestPrice === null ? '—' : `₹${lowestPrice}`}
+                </dd>
+                <span className="sp-stat-subtext">
+                  {highestPrice === null ? 'nothing listed yet' : `up to ₹${highestPrice}`}
+                </span>
               </div>
               <div className="sp-stat-card">
-                <span className="sp-stat-label">rating</span>
-                <span className="sp-stat-value">4.9 ★</span>
-                <span className="sp-stat-subtext">Top Quality</span>
+                <dt className="sp-stat-label">Likes</dt>
+                <dd className="sp-stat-value tabular">{totalLikes.toLocaleString('en-IN')}</dd>
+                <span className="sp-stat-subtext">across these reels</span>
               </div>
-            </div>
+            </dl>
 
             {/* Interactive Actions */}
             <div className="sp-actions-bar">
@@ -358,11 +557,11 @@ const StorePage = () => {
                 onClick={() => setIsFollowing(!isFollowing)}
               >
                 <i className={isFollowing ? "ri-user-check-line" : "ri-user-add-line"}></i>
-                {isFollowing ? 'Following Store' : 'Follow Store'}
+                {isFollowing ? 'Following' : 'Follow this kitchen'}
               </button>
-              <button className="sp-secondary-btn" onClick={() => window.open(`tel:${phone}`)}>
-                <i className="ri-phone-fill"></i> Order Call
-              </button>
+              <a className="sp-secondary-btn" href={`tel:${phone}`}>
+                <i className="ri-phone-fill" aria-hidden="true"></i> Call to order
+              </a>
             </div>
           </div>
 
@@ -370,10 +569,12 @@ const StorePage = () => {
           <div className="sp-video-section">
             <div className="sp-section-header">
               <div className="sp-section-title">
-                <i className="ri-movie-2-line"></i>
-                <span>Store Video Reels</span>
+                <i className="ri-movie-2-line" aria-hidden="true"></i>
+                <span>The menu</span>
               </div>
-              <span className="sp-reel-count-tag">{filteredFoods.length} Videos</span>
+              <span className="sp-reel-count-tag tabular">
+                {filteredFoods.length} {filteredFoods.length === 1 ? 'dish' : 'dishes'}
+              </span>
             </div>
 
             {/* Dynamic Category Filter Pills */}
@@ -393,8 +594,8 @@ const StorePage = () => {
             <div className="sp-video-grid">
               {loading ? (
                 Array.from({ length: 3 }).map((_, idx) => (
-                  <div key={idx} className="sp-grid-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <i className="ri-loader-4-line spin-icon" style={{ fontSize: '1.5rem', color: '#10b981' }}></i>
+                  <div key={idx} className="sp-grid-card sp-grid-card-loading" aria-hidden="true">
+                    <i className="ri-loader-4-line spin-icon"></i>
                   </div>
                 ))
               ) : filteredFoods.length > 0 ? (
@@ -415,9 +616,7 @@ const StorePage = () => {
                         onMouseOut={e => e.target.pause()} 
                       />
                     ) : (
-                      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.7)', fontWeight: '600' }}>
-                        video
-                      </div>
+                      <div className="sp-grid-novideo">No reel</div>
                     )}
 
                     <div className="sp-grid-play-icon">
@@ -429,20 +628,25 @@ const StorePage = () => {
                       <div className="sp-grid-bottom-row">
                         <span className="sp-grid-price">₹{item.price || 299}</span>
                         <span className="sp-grid-likes">
-                          <i className="ri-heart-3-fill"></i> {item.likesCount || '12.4k'}
+                          <i className="ri-heart-3-line" aria-hidden="true"></i>
+                          <span className="tabular">{item.likesCount || 0}</span>
+                          <span className="visually-hidden">likes</span>
                         </span>
                       </div>
                     </div>
                   </div>
                 ))
               ) : (
-                <div style={{ gridColumn: '1 / -1', padding: '3.5rem 1rem', textAlign: 'center', background: 'rgba(255,255,255,0.03)', borderRadius: '16px', border: '1px dashed rgba(255,255,255,0.1)' }}>
-                  <i className="ri-film-line" style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.6rem', color: '#475569' }}></i>
-                  <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#f1f5f9', marginBottom: '0.3rem' }}>
-                    No {selectedCategory !== 'All' ? selectedCategory : ''} Dishes Available
+                <div className="sp-grid-blank">
+                  <h4>
+                    {selectedCategory === 'All'
+                      ? 'Nothing on the menu yet'
+                      : `No ${selectedCategory.toLowerCase()} here`}
                   </h4>
-                  <p style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
-                    {storeName} does not currently have any items listed in this category.
+                  <p>
+                    {selectedCategory === 'All'
+                      ? `${storeName} has not listed any dishes yet.`
+                      : 'Pick another category to see the rest of the menu.'}
                   </p>
                 </div>
               )}
@@ -455,9 +659,20 @@ const StorePage = () => {
       {/* Full Interactive Video Reel Modal Player */}
       {activeReelModal && (
         <div className="sp-reel-modal-overlay" onClick={() => setActiveReelModal(null)}>
-          <div className="sp-reel-modal-content" onClick={e => e.stopPropagation()}>
-            <button className="sp-reel-close-btn" onClick={() => setActiveReelModal(null)}>
-              <i className="ri-close-line"></i>
+          <div
+            className="sp-reel-modal-content"
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeReelModal.name || 'Reel'}
+            onClick={e => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="sp-reel-close-btn"
+              aria-label="Close the player"
+              onClick={() => setActiveReelModal(null)}
+            >
+              <i className="ri-close-line" aria-hidden="true"></i>
             </button>
 
             <video 
@@ -470,29 +685,30 @@ const StorePage = () => {
             />
 
             <div className="sp-reel-overlay-caption">
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#fff' }}>{activeReelModal.name}</h3>
-              <p style={{ fontSize: '0.85rem', color: '#cbd5e1', lineHeight: 1.4 }}>{activeReelModal.description}</p>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.5rem' }}>
-                <span style={{ fontSize: '1.3rem', fontWeight: 800, color: '#4ade80' }}>₹{activeReelModal.price}</span>
-                <button 
-                  onClick={() => alert(`Order placed for ${activeReelModal.name}!`)}
-                  style={{
-                    background: '#10b981',
-                    border: 'none',
-                    color: '#fff',
-                    padding: '0.5rem 1.2rem',
-                    borderRadius: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer'
-                  }}
-                >
-                  Order Now
-                </button>
+              <h3 className="sp-reel-dish">{activeReelModal.name}</h3>
+              <p className="sp-reel-desc">{activeReelModal.description}</p>
+              <div className="sp-reel-actions">
+                <span className="sp-reel-price tabular">₹{activeReelModal.price}</span>
+                {/* This said "Order Now" and then told the diner "Order placed!"
+                    although nothing was ordered. Calling the kitchen is the
+                    action that actually works today. */}
+                {/* Hinglish: Pehle "Order Now" dabane par "Order placed!" likh
+                    deta tha, jabki koi order nahi jata tha. Ab seedha kitchen
+                    ko call lagti hai — jo asli me kaam karta hai. */}
+                <a className="sp-order-btn" href={`tel:${phone}`}>
+                  <i className="ri-phone-fill" aria-hidden="true"></i>
+                  Call to order
+                </a>
               </div>
             </div>
           </div>
         </div>
       )}
+      {/* Confirmations, announced for screen readers too. */}
+      {/* Hinglish: Confirmation message — screen reader bhi padh leta hai. */}
+      <div className="feed-toast-slot" aria-live="polite" role="status">
+        {toast && <p className="feed-toast">{toast}</p>}
+      </div>
     </div>
   )
 }
