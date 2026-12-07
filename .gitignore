@@ -6,6 +6,9 @@ node_modules/
 .env.local
 .env.*.local
 
+# Local Claude Code settings (machine-specific permissions, not shared config)
+.claude/settings.local.json
+
 # Build output
 dist/
 dist-ssr/
