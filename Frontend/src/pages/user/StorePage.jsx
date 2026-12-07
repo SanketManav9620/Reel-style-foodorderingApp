@@ -21,6 +21,7 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { API_BASE_URL } from '../../config/api'
+import { reelUrl } from '../../config/reels'
 
 // Dedicated store video catalog - strictly separated per store for offline/demo robustness!
 // Hinglish: Demo stores ke dish catalogs taaki backend na chalne par bhi demo kaam kare
@@ -31,7 +32,7 @@ const storeCatalogMap = {
       name: 'Hyderabadi Dum Biryani',
       description: 'Sealed on dum for two hours. Saffron basmati, tender chicken, burani raita and mirchi ka salan on the side.',
       price: 349,
-      videoUrl: '/videos/reel01.mp4',
+      videoUrl: reelUrl(1),
       likesCount: '14.2k',
       category: 'Biryani'
     },
@@ -40,7 +41,7 @@ const storeCatalogMap = {
       name: 'Mutton Shahi Dum Biryani',
       description: 'Slow-cooked mutton layered with long grain basmati, fried onions and a saffron milk finish.',
       price: 449,
-      videoUrl: '/videos/reel01.mp4',
+      videoUrl: reelUrl(1),
       likesCount: '19.3k',
       category: 'Biryani'
     }
@@ -51,7 +52,7 @@ const storeCatalogMap = {
       name: 'Flame-Grilled Double Cheeseburger',
       description: 'Two smashed patties straight off the open flame, aged cheddar melted on top, pickles and house sauce.',
       price: 299,
-      videoUrl: '/videos/reel02.mp4',
+      videoUrl: reelUrl(2),
       likesCount: '24.2k',
       category: 'Burgers'
     },
@@ -60,7 +61,7 @@ const storeCatalogMap = {
       name: 'Smoky Bacon Smash Burger',
       description: 'Crisp-edged smashed patties with cheddar, smoked bacon and caramelised onion.',
       price: 349,
-      videoUrl: '/videos/reel02.mp4',
+      videoUrl: reelUrl(2),
       likesCount: '22.1k',
       category: 'Burgers'
     }
@@ -71,7 +72,7 @@ const storeCatalogMap = {
       name: 'Wood-Fired Margherita Pizza',
       description: 'Naples-style 60-hour dough, San Marzano tomato, fior di latte and basil, blistered in 90 seconds.',
       price: 449,
-      videoUrl: '/videos/reel03.mp4',
+      videoUrl: reelUrl(3),
       likesCount: '20.4k',
       category: 'Pizza'
     },
@@ -80,7 +81,7 @@ const storeCatalogMap = {
       name: 'Creamy Alfredo Penne',
       description: 'Penne folded through a slow-reduced cream and parmesan sauce, cracked pepper and herbs to finish.',
       price: 359,
-      videoUrl: '/videos/reel07.mp4',
+      videoUrl: reelUrl(7),
       likesCount: '14.8k',
       category: 'Pasta'
     }
@@ -91,7 +92,7 @@ const storeCatalogMap = {
       name: 'Smoky Paneer Tikka Masala',
       description: 'Charred tikka cubes finished in a tomato-cashew gravy, kasuri methi crushed in at the end.',
       price: 329,
-      videoUrl: '/videos/reel04.mp4',
+      videoUrl: reelUrl(4),
       likesCount: '17.6k',
       category: 'North Indian'
     },
@@ -100,7 +101,7 @@ const storeCatalogMap = {
       name: 'Tandoori Butter Naan Basket',
       description: 'Hand-stretched naan slapped onto the clay tandoor wall, pulled out blistered and brushed with butter.',
       price: 99,
-      videoUrl: '/videos/reel06.mp4',
+      videoUrl: reelUrl(6),
       likesCount: '9.4k',
       category: 'Breads'
     }
@@ -111,7 +112,7 @@ const storeCatalogMap = {
       name: 'Crispy Masala Dosa',
       description: 'Overnight fermented batter spread paper-thin on a cast-iron tawa, with potato masala and coconut chutney.',
       price: 179,
-      videoUrl: '/videos/reel05.mp4',
+      videoUrl: reelUrl(5),
       likesCount: '26.3k',
       category: 'South Indian'
     },
@@ -120,7 +121,7 @@ const storeCatalogMap = {
       name: 'Ghee Roast Podi Dosa',
       description: 'Dosa roasted in nutty ghee and dusted with hot molagapodi, folded at the counter.',
       price: 199,
-      videoUrl: '/videos/reel05.mp4',
+      videoUrl: reelUrl(5),
       likesCount: '12.7k',
       category: 'South Indian'
     }
@@ -131,7 +132,7 @@ const storeCatalogMap = {
       name: 'Wok-Tossed Hakka Noodles',
       description: 'High-flame wok toss with julienned vegetables and a soy-chilli glaze that takes under three minutes.',
       price: 269,
-      videoUrl: '/videos/reel08.mp4',
+      videoUrl: reelUrl(8),
       likesCount: '22.1k',
       category: 'Chinese'
     },
@@ -140,7 +141,7 @@ const storeCatalogMap = {
       name: 'Steamed Chicken Momos',
       description: 'Hand-pleated dumplings steamed in bamboo baskets, served with a fiery roasted tomato chutney.',
       price: 199,
-      videoUrl: '/videos/reel09.mp4',
+      videoUrl: reelUrl(9),
       likesCount: '18.9k',
       category: 'Momos'
     }
@@ -151,7 +152,7 @@ const storeCatalogMap = {
       name: 'Molten Chocolate Lava Cake',
       description: 'Warm 70% dark chocolate cake with a liquid centre, finished with a ganache pour at the table.',
       price: 249,
-      videoUrl: '/videos/reel10.mp4',
+      videoUrl: reelUrl(10),
       likesCount: '35.6k',
       category: 'Desserts'
     },
@@ -160,7 +161,7 @@ const storeCatalogMap = {
       name: 'Belgian Chocolate Brownie',
       description: 'Dense fudge brownie baked with Belgian couverture, served warm with a chocolate drizzle.',
       price: 189,
-      videoUrl: '/videos/reel10.mp4',
+      videoUrl: reelUrl(10),
       likesCount: '21.2k',
       category: 'Desserts'
     }
@@ -171,7 +172,7 @@ const storeCatalogMap = {
       name: 'Iced Caramel Cold Coffee',
       description: 'Double espresso poured over ice and milk, salted caramel swirled through, no syrup shortcuts.',
       price: 189,
-      videoUrl: '/videos/reel11.mp4',
+      videoUrl: reelUrl(11),
       likesCount: '27.4k',
       category: 'Beverages'
     },
@@ -180,7 +181,7 @@ const storeCatalogMap = {
       name: 'Berry Burst Mocktail',
       description: 'Muddled wild berries, lime and soda poured in slow motion over crushed ice. Zero syrup, zero alcohol.',
       price: 229,
-      videoUrl: '/videos/reel12.mp4',
+      videoUrl: reelUrl(12),
       likesCount: '31.5k',
       category: 'Beverages'
     }

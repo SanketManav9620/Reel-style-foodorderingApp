@@ -27,6 +27,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
+import { reelUrl } from '../config/reels'
 
 /**
  * What is on the pass. These are the same twelve reels the feed plays, so the
@@ -37,7 +38,7 @@ import { Link } from 'react-router-dom'
 const pass = [
   {
     id: 1,
-    url: '/videos/reel01.mp4',
+    url: reelUrl(1),
     dish: 'Hyderabadi dum biryani',
     kitchen: 'Royal Biryani House',
     area: 'Koramangala',
@@ -46,7 +47,7 @@ const pass = [
   },
   {
     id: 2,
-    url: '/videos/reel02.mp4',
+    url: reelUrl(2),
     dish: 'Double cheeseburger',
     kitchen: 'Burger Palace',
     area: 'HSR Layout',
@@ -55,7 +56,7 @@ const pass = [
   },
   {
     id: 3,
-    url: '/videos/reel03.mp4',
+    url: reelUrl(3),
     dish: 'Wood-fired margherita',
     kitchen: 'Napoli Oven Co.',
     area: 'Indiranagar',
@@ -64,7 +65,7 @@ const pass = [
   },
   {
     id: 4,
-    url: '/videos/reel04.mp4',
+    url: reelUrl(4),
     dish: 'Paneer tikka masala',
     kitchen: 'Tandoor Tales',
     area: 'Jayanagar',
@@ -73,7 +74,7 @@ const pass = [
   },
   {
     id: 5,
-    url: '/videos/reel05.mp4',
+    url: reelUrl(5),
     dish: 'Crispy masala dosa',
     kitchen: 'Dosa Junction',
     area: 'Malleshwaram',
@@ -82,7 +83,7 @@ const pass = [
   },
   {
     id: 6,
-    url: '/videos/reel06.mp4',
+    url: reelUrl(6),
     dish: 'Tandoori butter naan',
     kitchen: 'Tandoor Tales',
     area: 'Jayanagar',
@@ -91,7 +92,7 @@ const pass = [
   },
   {
     id: 7,
-    url: '/videos/reel07.mp4',
+    url: reelUrl(7),
     dish: 'Creamy alfredo penne',
     kitchen: 'Napoli Oven Co.',
     area: 'Indiranagar',
@@ -100,7 +101,7 @@ const pass = [
   },
   {
     id: 8,
-    url: '/videos/reel08.mp4',
+    url: reelUrl(8),
     dish: 'Hakka noodles',
     kitchen: 'Wok and Roll',
     area: 'Whitefield',
@@ -109,7 +110,7 @@ const pass = [
   },
   {
     id: 9,
-    url: '/videos/reel09.mp4',
+    url: reelUrl(9),
     dish: 'Steamed chicken momos',
     kitchen: 'Wok and Roll',
     area: 'Whitefield',
@@ -118,7 +119,7 @@ const pass = [
   },
   {
     id: 10,
-    url: '/videos/reel10.mp4',
+    url: reelUrl(10),
     dish: 'Molten chocolate cake',
     kitchen: 'Sugar and Spoon',
     area: 'Koramangala',
@@ -127,7 +128,7 @@ const pass = [
   },
   {
     id: 11,
-    url: '/videos/reel11.mp4',
+    url: reelUrl(11),
     dish: 'Iced caramel cold coffee',
     kitchen: 'The Liquid Lounge',
     area: 'Indiranagar',
@@ -136,7 +137,7 @@ const pass = [
   },
   {
     id: 12,
-    url: '/videos/reel12.mp4',
+    url: reelUrl(12),
     dish: 'Berry burst mocktail',
     kitchen: 'The Liquid Lounge',
     area: 'Indiranagar',

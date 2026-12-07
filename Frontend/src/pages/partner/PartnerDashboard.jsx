@@ -520,7 +520,7 @@ const PartnerDashboard = () => {
                     id="food-video"
                     name="videoUrl"
                     className="input-control"
-                    placeholder="/videos/reel01.mp4 or https://..."
+                    placeholder="https://ik.imagekit.io/.../your-clip.mp4"
                     value={formData.videoUrl}
                     onChange={handleChange}
                   />

@@ -29,6 +29,50 @@ const DEMO_PASSWORD = 'password123';
  * Teen demo kitchens aur unki reels. Saari barah videos yahan attached hain,
  * taaki feed me poori library dikhe.
  */
+/**
+ * Where the demo reel clips are served from.
+ * ============================================================================
+ * English:
+ * The twelve demo clips live on ImageKit, not in the repository. They used to
+ * be seeded as local paths like /videos/reel01.mp4, which only resolve when
+ * the frontend is run from a checkout that still has the files. On the
+ * deployed site those files are absent, so every seeded reel played black.
+ *
+ * The endpoint is a public delivery URL, not a credential, so it is safe as a
+ * default here; IMAGEKIT_URL_ENDPOINT overrides it for a different account.
+ *
+ * Hinglish (Crux):
+ * Demo ke baarah clips ImageKit par hain, repo me nahi. Pehle seeder local
+ * path (/videos/reel01.mp4) save karta tha, jo deployed site par exist hi
+ * nahi karta — isliye wahan har reel kaali dikhti thi. Ab CDN ka URL save
+ * hota hai. Ye endpoint public hai, secret nahi.
+ * ============================================================================
+ */
+const REEL_CDN_BASE = process.env.IMAGEKIT_URL_ENDPOINT || 'https://ik.imagekit.io/hxnxttqfl';
+
+/**
+ * reelUrl
+ * English: CDN URL for demo clip n (1-12).
+ * Hinglish: Demo clip n (1-12) ka CDN URL.
+ */
+const reelUrl = (n) => `${REEL_CDN_BASE}/food-reels/reel${String(n).padStart(2, '0')}.mp4`;
+
+/**
+ * LEGACY_REEL_PATHS
+ * English: The local paths these same dishes were seeded with before the move
+ *          to the CDN. A database seeded by an older build still holds them,
+ *          and the per-kitchen cleanup below matches on videoUrl, so without
+ *          this list the old rows would survive and the feed would show every
+ *          dish twice.
+ * Hinglish: Purane build ne inhi dishes ko local path ke saath seed kiya tha.
+ *           Cleanup videoUrl se match karta hai, isliye ye list na ho to
+ *           purani rows bachi reh jati aur feed me har dish do baar aati.
+ */
+const LEGACY_REEL_PATHS = Array.from(
+  { length: 12 },
+  (_, i) => `/videos/reel${String(i + 1).padStart(2, '0')}.mp4`
+);
+
 const DEMO_KITCHENS = [
   {
     name: 'Royal Biryani House',
@@ -43,28 +87,28 @@ const DEMO_KITCHENS = [
         name: 'Hyderabadi Dum Biryani',
         description: 'Sealed on dum for two hours. Saffron basmati, tender chicken, burani raita and mirchi ka salan on the side.',
         price: 349,
-        videoUrl: '/videos/reel01.mp4',
+        videoUrl: reelUrl(1),
         category: 'Biryani'
       },
       {
         name: 'Smoky Paneer Tikka Masala',
         description: 'Charred tikka cubes finished in a tomato-cashew gravy, kasuri methi crushed in at the end.',
         price: 329,
-        videoUrl: '/videos/reel04.mp4',
+        videoUrl: reelUrl(4),
         category: 'North Indian'
       },
       {
         name: 'Crispy Masala Dosa',
         description: 'Overnight fermented batter spread paper-thin on a cast-iron tawa, with potato masala and coconut chutney.',
         price: 179,
-        videoUrl: '/videos/reel05.mp4',
+        videoUrl: reelUrl(5),
         category: 'South Indian'
       },
       {
         name: 'Tandoori Butter Naan Basket',
         description: 'Hand-stretched naan slapped onto the clay tandoor wall, pulled out blistered and brushed with butter.',
         price: 99,
-        videoUrl: '/videos/reel06.mp4',
+        videoUrl: reelUrl(6),
         category: 'Breads'
       }
     ]
@@ -82,28 +126,28 @@ const DEMO_KITCHENS = [
         name: 'Flame-Grilled Double Cheeseburger',
         description: 'Two smashed patties straight off the open flame, aged cheddar melted on top, pickles and house sauce.',
         price: 299,
-        videoUrl: '/videos/reel02.mp4',
+        videoUrl: reelUrl(2),
         category: 'Burgers'
       },
       {
         name: 'Wood-Fired Margherita Pizza',
         description: 'Naples-style 60-hour dough, San Marzano tomato, fior di latte and basil, blistered in 90 seconds.',
         price: 449,
-        videoUrl: '/videos/reel03.mp4',
+        videoUrl: reelUrl(3),
         category: 'Pizza'
       },
       {
         name: 'Creamy Alfredo Penne',
         description: 'Penne folded through a slow-reduced cream and parmesan sauce, cracked pepper and herbs to finish.',
         price: 359,
-        videoUrl: '/videos/reel07.mp4',
+        videoUrl: reelUrl(7),
         category: 'Pasta'
       },
       {
         name: 'Molten Chocolate Lava Cake',
         description: 'Warm 70% dark chocolate cake with a liquid centre, finished with a ganache pour at the table.',
         price: 249,
-        videoUrl: '/videos/reel10.mp4',
+        videoUrl: reelUrl(10),
         category: 'Desserts'
       }
     ]
@@ -121,28 +165,28 @@ const DEMO_KITCHENS = [
         name: 'Wok-Tossed Hakka Noodles',
         description: 'High-flame wok toss with julienned vegetables and a soy-chilli glaze that takes under three minutes.',
         price: 269,
-        videoUrl: '/videos/reel08.mp4',
+        videoUrl: reelUrl(8),
         category: 'Chinese'
       },
       {
         name: 'Steamed Chicken Momos',
         description: 'Hand-pleated dumplings steamed in bamboo baskets, served with a fiery roasted tomato chutney.',
         price: 199,
-        videoUrl: '/videos/reel09.mp4',
+        videoUrl: reelUrl(9),
         category: 'Momos'
       },
       {
         name: 'Iced Caramel Cold Coffee',
         description: 'Double espresso poured over ice and milk, salted caramel swirled through, no syrup shortcuts.',
         price: 189,
-        videoUrl: '/videos/reel11.mp4',
+        videoUrl: reelUrl(11),
         category: 'Beverages'
       },
       {
         name: 'Berry Burst Mocktail',
         description: 'Muddled wild berries, lime and soda poured in slow motion over crushed ice. Zero syrup, zero alcohol.',
         price: 229,
-        videoUrl: '/videos/reel12.mp4',
+        videoUrl: reelUrl(12),
         category: 'Beverages'
       }
     ]
@@ -189,7 +233,16 @@ async function seedInitialData() {
 
     // Legacy reels that pointed at the old video1-4 files.
     await Food.deleteMany({
-      videoUrl: { $in: ['/videos/video1.mp4', '/videos/video2.mp4', '/videos/video3.mp4', '/videos/video4.mp4'] }
+      videoUrl: {
+        $in: [
+          '/videos/video1.mp4', '/videos/video2.mp4', '/videos/video3.mp4', '/videos/video4.mp4',
+          // Dishes seeded with local reel paths before the clips moved to the
+          // CDN. Removed here so reseeding replaces them instead of doubling up.
+          // Hinglish: CDN par jaane se pehle wali local-path dishes — hata dete
+          // hain taaki reseed par dish do baar na aaye.
+          ...LEGACY_REEL_PATHS
+        ]
+      }
     });
 
     let partnersReady = 0;
