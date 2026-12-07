@@ -28,6 +28,7 @@ import PartnerDashboard from '../pages/partner/PartnerDashboard'
 import StorePage from '../pages/user/StorePage'
 import LikedReelsPage from '../pages/user/LikedReelsPage'
 import SavedReelsPage from '../pages/user/SavedReelsPage'
+import NotFound from '../pages/NotFound'
 
 /**
  * appRoutes Component
@@ -71,6 +72,13 @@ const appRoutes = () => {
                 {/* User's Bookmarked / Saved for Later reels page */}
                 {/* Hinglish: User dwara bookmark/save kiye gaye video reels ka dedicated page */}
                 <Route path="/user/saved" element={<SavedReelsPage />} />
+
+                {/* Catch-all. Must stay LAST -- React Router picks the best match,
+                    but keeping it last also keeps the intent obvious to readers.
+                    Without it an unmatched URL rendered a blank white page. */}
+                {/* Hinglish: Jo bhi URL upar match nahi hua, wo 404 page par jayega.
+                    Isko sabse last me hi rakhna hai. */}
+                <Route path="*" element={<NotFound />} />
             </Routes>
         </Router>
     )

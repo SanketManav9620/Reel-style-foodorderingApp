@@ -4781,3 +4781,225 @@ a.sp-icon-btn {
   font-size: var(--text-sm);
   color: var(--chalk-dim);
 }
+
+/* ===========================================================================
+   VIDEO PLACEHOLDERS — killing the black flash
+   ---------------------------------------------------------------------------
+   English:
+   A <video> with no poster and no decoded frame yet paints its own background.
+   Everywhere in this app that background was black (or unset, which comes out
+   black over the dark slide), so every reel appeared as a black rectangle until
+   its first frame arrived — on a slow connection, for seconds. It read as
+   broken rather than loading.
+
+   The usual fix is a poster image. ImageKit's video thumbnail endpoint returns
+   403 "Video transformations limit exceeded" on this account, and there is no
+   ffmpeg here to generate stills locally, so instead every video element gets a
+   warm brand-coloured gradient behind it. The first frame paints over this.
+   It costs no requests, needs no asset pipeline, and it covers partner uploads
+   too — which a set of pre-rendered demo posters never would.
+
+   Hinglish (Crux):
+   Jab tak video ka pehla frame nahi aata, video element apna background
+   dikhata hai — jo yahan kaala tha, isliye har reel kaali dikhti thi aur
+   lagta tha app toota hua hai. Poster image ka asli tareeka ImageKit par
+   kaam nahi karta (403 — video transformation limit), aur ffmpeg bhi install
+   nahi hai. To hum har video ke peeche warm gradient laga rahe hain. Pehla
+   frame iske upar paint ho jata hai. Koi extra request nahi, aur partner ke
+   apne uploads par bhi chalta hai.
+   =========================================================================== */
+
+:root {
+  /* One source of truth for the "video has not painted yet" surface.
+     Hinglish: Video load hone se pehle ka background, ek hi jagah se. */
+  --video-rest: linear-gradient(155deg, #2a2321 0%, #1f1a17 48%, #15110f 100%);
+}
+
+.reel-video-element,
+.rc-card-video,
+.lp-screen-video,
+.sp-grid-card video {
+  background: var(--video-rest);
+}
+
+/* The slide itself sat on flat black, which showed in the gap during a
+   scroll-snap. Hinglish: Slide ka background bhi warm kar diya. */
+.instagram-reel-slide {
+  background: var(--video-rest);
+}
+
+/* Stands in for the reels outside the render window (see REEL_WINDOW in
+   UserFeed.jsx). Same surface as a loading video, plus a faint warm bloom so a
+   fast scroll reads as "content coming" rather than a dead panel.
+   Hinglish: Window se bahar wale reels ki jagah ye placeholder dikhta hai. */
+.reel-video-placeholder {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(242, 161, 58, 0.09) 0%, transparent 62%),
+    var(--video-rest);
+}
+
+/* ===========================================================================
+   404 / NOT FOUND
+   English: Full-bleed centred card. Before this page existed an unmatched URL
+   rendered nothing at all.
+   Hinglish: Galat URL par dikhne wala page. Pehle yahan kuch bhi nahi aata tha.
+   =========================================================================== */
+
+.nf-wrap,
+.eb-wrap {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(242, 161, 58, 0.07) 0%, transparent 58%),
+    var(--ink);
+  font-family: var(--font-main);
+}
+
+.nf-card,
+.eb-card {
+  width: 100%;
+  max-width: 30rem;
+  text-align: center;
+  background: var(--bg-card);
+  border: 1px solid var(--bg-card-border);
+  border-radius: var(--radius-lg);
+  padding: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.nf-code {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  /* Hinglish: Honey gradient text, sirf dikhne ke liye */
+  background: linear-gradient(176deg, var(--honey) 0%, var(--honey-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.nf-title,
+.eb-title {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.nf-body,
+.eb-body {
+  margin: 0 auto 1.5rem;
+  max-width: 24rem;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.nf-actions,
+.eb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+}
+
+.nf-btn,
+.eb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.7rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  font-family: var(--font-main);
+  font-size: var(--text-base);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.18s ease, filter 0.18s ease, background 0.18s ease;
+}
+
+.nf-btn-primary,
+.eb-btn-primary {
+  background: var(--user-gradient);
+  color: var(--night-0);
+}
+
+.nf-btn-primary:hover,
+.eb-btn-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.nf-btn-ghost,
+.eb-btn-ghost {
+  background: transparent;
+  border-color: var(--rule-strong);
+  color: var(--text-primary);
+}
+
+.nf-btn-ghost:hover,
+.eb-btn-ghost:hover {
+  background: var(--bg-card-hover);
+}
+
+.nf-btn:focus-visible,
+.eb-btn:focus-visible {
+  outline: 2px solid var(--on-video-accent);
+  outline-offset: 2px;
+}
+
+/* ===========================================================================
+   ERROR BOUNDARY FALLBACK
+   English: Shown when a render error is caught. Chilli-toned icon so it reads
+   as a fault rather than a dead end like the 404.
+   Hinglish: Render error pakadne par dikhta hai. Icon laal rakha hai taaki
+   404 se alag lage — ye galti hai, rasta band hona nahi.
+   =========================================================================== */
+
+.eb-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin: 0 auto 1rem;
+  border-radius: var(--radius-full);
+  background: rgba(233, 81, 60, 0.12);
+  color: var(--chilli-1);
+  font-size: 1.5rem;
+}
+
+/* The raw error message. Monospace and dimmed: useful to quote in a bug
+   report, but not the point of the screen.
+   Hinglish: Error ka message — bug report me likhne ke liye. */
+.eb-detail {
+  margin: 0 0 1.5rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  border: 1px solid var(--rule-faint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-btn,
+  .eb-btn {
+    transition: none;
+  }
+
+  .nf-btn-primary:hover,
+  .eb-btn-primary:hover {
+    transform: none;
+  }
+}

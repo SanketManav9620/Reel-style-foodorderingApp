@@ -14,11 +14,19 @@
 
 import React from 'react'
 import AppRoutes from './routes/appRoutes'
+import ErrorBoundary from './components/ErrorBoundary'
 
 function App() {
-  // Renders the route provider component containing all application paths
-  // Hinglish: Saare page routes ko display karne wala routing component return karta hai
-  return <AppRoutes />
+  // Renders the route provider component containing all application paths,
+  // behind an error boundary so a render crash in any page shows a recovery
+  // screen instead of blanking the whole app to white.
+  // Hinglish: Saare routes ko ErrorBoundary ke andar render karte hain, taaki
+  // kisi bhi page me render error aaye to poora app safed na ho jaye.
+  return (
+    <ErrorBoundary>
+      <AppRoutes />
+    </ErrorBoundary>
+  )
 }
 
 export default App

@@ -39,6 +39,20 @@ import { reelUrl } from '../../config/reels'
 import { useSession } from '../../hooks/useSession'
 import SignInPrompt from '../../components/SignInPrompt'
 
+/**
+ * REEL_WINDOW
+ * English: How many reels on each side of the current one keep a live <video>
+ * element. 1 means three videos are mounted at most: previous, current, next.
+ * That is enough for the next swipe to be buffered and ready, without paying
+ * for every reel in the feed up front. Raise it to 2 if swiping fast ever
+ * shows an unbuffered frame.
+ *
+ * Hinglish (Crux): Current reel ke dono taraf kitne reels ka asli <video>
+ * banega. 1 ka matlab zyada se zyada teen video -- pichla, current, agla.
+ * Agli swipe ready rehti hai aur baaki reels ka load bachta hai.
+ */
+const REEL_WINDOW = 1
+
 // Demo data fallback when no DB items exist (likes default to 0 like an actual platform)
 // Hinglish: Offline ya fresh database hone par sample reels dikhane ke liye fallback data
 const demoReels = [
@@ -934,6 +948,21 @@ const UserFeed = () => {
             const displayLikes = reel.likesCount || 0
             const isActive = index === currentIndex
 
+            // Only the current reel and its immediate neighbours get a real
+            // <video> element. Every slide used to mount one, so opening the
+            // feed built 12-14 video elements at once and each opened its own
+            // connection for metadata -- most of them for reels the user would
+            // never reach. The slide <div> itself always stays mounted: the
+            // feed navigates by scrolling, so unmounting slides would collapse
+            // the scroll height and break the IntersectionObserver that tracks
+            // which reel is on screen.
+            // Hinglish: Sirf current reel aur uske aage-peeche wale ka asli
+            // <video> banta hai. Pehle saare 12-14 videos ek saath ban jate the
+            // aur har ek apna connection kholta tha. Slide ka <div> hamesha
+            // mounted rehta hai -- warna scroll height khatam ho jati aur
+            // scrolling tut jati.
+            const isNear = Math.abs(index - currentIndex) <= REEL_WINDOW
+
             return (
               <div
                 key={reel._id}
@@ -941,27 +970,33 @@ const UserFeed = () => {
                 data-index={index}
                 className={`instagram-reel-slide ${isActive ? 'active-slide' : ''}`}
               >
-                {/* Full Reel Video */}
-                <video
-                  ref={el => videoRefs.current[index] = el}
-                  className="reel-video-element"
-                  src={reel.videoUrl}
-                  aria-label={`${reel.name} from ${reel.foodPartner?.name || 'a kitchen'}. Tap to pause.`}
-                  preload={isActive ? "auto" : "metadata"}
-                  loop
-                  muted={mutedState}
-                  playsInline
-                  onClick={() => {
-                    const v = videoRefs.current[index]
-                    if (!v) return
-                    if (v.paused) {
-                      const attempt = v.play()
-                      if (attempt && attempt.catch) attempt.catch(() => {})
-                    } else {
-                      v.pause()
-                    }
-                  }}
-                />
+                {/* Full Reel Video -- only mounted for the reels near the
+                    viewport, see isNear above. Far slides keep the warm
+                    placeholder so they never flash black when scrolled into. */}
+                {isNear ? (
+                  <video
+                    ref={el => videoRefs.current[index] = el}
+                    className="reel-video-element"
+                    src={reel.videoUrl}
+                    aria-label={`${reel.name} from ${reel.foodPartner?.name || 'a kitchen'}. Tap to pause.`}
+                    preload={isActive ? "auto" : "metadata"}
+                    loop
+                    muted={mutedState}
+                    playsInline
+                    onClick={() => {
+                      const v = videoRefs.current[index]
+                      if (!v) return
+                      if (v.paused) {
+                        const attempt = v.play()
+                        if (attempt && attempt.catch) attempt.catch(() => {})
+                      } else {
+                        v.pause()
+                      }
+                    }}
+                  />
+                ) : (
+                  <div className="reel-video-placeholder" aria-hidden="true"></div>
+                )}
 
                 {/* Dark Vignette Overlay */}
                 <div className="reel-vignette"></div>
