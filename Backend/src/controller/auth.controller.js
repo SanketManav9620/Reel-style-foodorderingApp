@@ -1,21 +1,81 @@
+/**
+ * FILE: src/controller/auth.controller.js
+ * ============================================================================
+ * English:
+ * Handles authentication and session management for both normal Users and
+ * Food Partners. Manages user registration, login with bcrypt password hashing,
+ * issuance of signed JWT tokens stored in HTTP-only cookies, and cookie invalidation on logout.
+ *
+ * Hinglish (Crux):
+ * Ye file Users aur Food Partners dono ke login, signup aur logout ka pura logic
+ * handle karti hai. Password ko hash karti hai, JWT token generate karke secure
+ * cookie me set karti hai aur logout par cookie delete karti hai.
+ * ============================================================================
+ */
+
 const User = require('../models/userSchema');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const Partner = require('../models/partnerSchema');
+const { JWT_SECRET, JWT_EXPIRES_IN, SESSION_MAX_AGE_MS, isProduction } = require('../config/env');
 
-const getCookieOptions = () => {
-    const isProduction = process.env.NODE_ENV === 'production';
-    return {
-        httpOnly: true,
-        sameSite: isProduction ? 'none' : 'lax',
-        secure: isProduction
-    };
+/**
+ * getCookieOptions Helper
+ * English: Configures secure and cross-site cookie attributes depending on the environment.
+ * Hinglish (Crux): Production aur local environment ke according secure cookie settings return karta hai.
+ */
+const getCookieOptions = () => ({
+    httpOnly: true,
+    sameSite: isProduction ? 'none' : 'lax',
+    secure: isProduction,
+    path: '/',
+    maxAge: SESSION_MAX_AGE_MS
+});
+
+/**
+ * issueSession
+ * English: Signs a session token for one account and sets it as the cookie.
+ *          The payload carries a `role`, so a guard can tell a diner's token
+ *          from a partner's without a database lookup — previously both were
+ *          just { id }, indistinguishable to any route that checked.
+ * Hinglish (Crux): Account ke liye token bana kar cookie me set karta hai.
+ *          Payload me `role` bhi hai, isliye diner aur partner ke token alag
+ *          pehchane ja sakte hain — pehle dono sirf { id } the.
+ */
+const issueSession = (res, id, role) => {
+    const token = jwt.sign({ id, role }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+    res.cookie("token", token, getCookieOptions());
 };
 
-// User Registration
+/**
+ * isFilled
+ * English: Rejects a missing or blank required field before it reaches bcrypt
+ *          or Mongoose, which would otherwise surface as an opaque 500.
+ * Hinglish: Khaali field pehle hi rok deta hai, warna 500 error aata tha.
+ */
+const isFilled = (value) => typeof value === 'string' && value.trim().length > 0;
+
+const MIN_PASSWORD_LENGTH = 8;
+
+/**
+ * registerUser Controller
+ * English: Creates a new viewer user account with hashed password, generates JWT, and sends cookie.
+ * Hinglish (Crux): Naye customer/user ka account create karta hai, password encrypt karta hai aur login token cookie me bhejta hai.
+ */
 const registerUser = async (req, res) => {
     try {
         const { username, email, password } = req.body;
+
+        // Reject blank or too-short input before hashing or writing.
+        // Hinglish: Khaali ya chhota password pehle hi reject kar dete hain.
+        if (![username, email, password].every(isFilled)) {
+            return res.status(400).json({ message: "Username, email and password are all required" });
+        }
+        if (password.length < MIN_PASSWORD_LENGTH) {
+            return res.status(400).json({
+                message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters long`
+            });
+        }
 
         const ifUserAlreadyExists = await User.findOne({ email });
         if (ifUserAlreadyExists) {
@@ -30,13 +90,7 @@ const registerUser = async (req, res) => {
             password: hashPassword
         });
 
-        const token = jwt.sign(
-            { id: newUser._id },
-            process.env.JWT_SECRET || "defaultsecret",
-            { expiresIn: "1d" }
-        );
-
-        res.cookie("token", token, getCookieOptions());
+        issueSession(res, newUser._id, 'user');
 
         return res.status(201).json({
             _id: newUser._id,
@@ -44,15 +98,30 @@ const registerUser = async (req, res) => {
             email: newUser.email
         });
     } catch (error) {
+        // A username or email already taken reaches here as a unique-index
+        // violation; it is the caller's input, not a server fault.
+        // Hinglish: Username/email already liya hua ho to ye 400 hai, 500 nahi.
+        if (error.code === 11000) {
+            const field = Object.keys(error.keyPattern || { account: 1 })[0];
+            return res.status(400).json({ message: `That ${field} is already taken` });
+        }
         console.error("Register error:", error);
         res.status(500).json({ message: "Error: user not registered" });
     }
 };
 
-// User Login
+/**
+ * loginUser Controller
+ * English: Authenticates user credentials, verifies bcrypt password hash, and issues session JWT cookie.
+ * Hinglish (Crux): User ka email aur password check karta hai. Agar match ho gaya to JWT cookie set karke login success response bhejta hai.
+ */
 const loginUser = async (req, res) => {
     try {
         const { email, password } = req.body;
+        if (![email, password].every(isFilled)) {
+            return res.status(400).json({ message: "Email and password are required" });
+        }
+
         const user = await User.findOne({ email });
 
         if (!user) {
@@ -64,12 +133,7 @@ const loginUser = async (req, res) => {
             res.status(401).json({ message: "Invalid credentials" });
             return;
         }
-        const token = jwt.sign(
-            { id: user._id },
-            process.env.JWT_SECRET || "defaultsecret",
-            { expiresIn: "1d" }
-        );
-        res.cookie("token", token, getCookieOptions());
+        issueSession(res, user._id, 'user');
         res.status(201).json({
             message: "Login successful",
             _id: user._id,
@@ -81,17 +145,38 @@ const loginUser = async (req, res) => {
     }
 };
 
-// User Logout
+/**
+ * logoutUser Controller
+ * English: Invalidates user authentication session by clearing the JWT token cookie.
+ * Hinglish (Crux): User ka session token cookie se clear kar deta hai taaki wo logout ho jaye.
+ */
 const logoutUser = async (req, res) => {
     res.clearCookie("token", getCookieOptions());
     res.status(200).json({ message: "Logout successful" });
     return;
 };
 
-// Partner Registration
+/**
+ * registerPartner Controller
+ * English: Registers a new Food Partner / Restaurant profile, hashes password, and creates session.
+ * Hinglish (Crux): Naye food restaurant/partner ko register karta hai (details jaise address, city, cuisine type save karta hai).
+ */
 const registerPartner = async (req, res) => {
     try {
         const { name, ownerName, email, password, phone, address, city, cuisineType, licenseNumber } = req.body;
+
+        // Every field the schema marks required, checked before hashing.
+        // Hinglish: Schema ke saare required fields pehle hi check kar lete hain.
+        const requiredFields = { name, ownerName, email, password, phone, address, city, cuisineType };
+        const missing = Object.keys(requiredFields).filter(key => !isFilled(requiredFields[key]));
+        if (missing.length) {
+            return res.status(400).json({ message: `Missing required field(s): ${missing.join(', ')}` });
+        }
+        if (password.length < MIN_PASSWORD_LENGTH) {
+            return res.status(400).json({
+                message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters long`
+            });
+        }
 
         const ifPartnerAlreadyExists = await Partner.findOne({ email });
         if (ifPartnerAlreadyExists) {
@@ -112,13 +197,7 @@ const registerPartner = async (req, res) => {
             licenseNumber: licenseNumber || ""
         });
 
-        const token = jwt.sign(
-            { id: newPartner._id },
-            process.env.JWT_SECRET || "defaultsecret",
-            { expiresIn: "1d" }
-        );
-
-        res.cookie("token", token, getCookieOptions());
+        issueSession(res, newPartner._id, 'partner');
 
         return res.status(201).json({
             _id: newPartner._id,
@@ -132,15 +211,33 @@ const registerPartner = async (req, res) => {
             licenseNumber: newPartner.licenseNumber
         });
     } catch (error) {
+        // Partner `name` and `email` are both unique in the schema.
+        // Hinglish: Partner ka name aur email dono unique hain.
+        if (error.code === 11000) {
+            const field = Object.keys(error.keyPattern || { account: 1 })[0];
+            return res.status(400).json({
+                message: field === 'name'
+                    ? "A store with that name is already registered"
+                    : `That ${field} is already registered`
+            });
+        }
         console.error("Register partner error:", error);
         res.status(500).json({ message: "Error: partner not registered" });
     }
 };
 
-// Partner Login
+/**
+ * loginPartner Controller
+ * English: Authenticates Food Partner email & password, sets JWT token cookie, and responds with store data.
+ * Hinglish (Crux): Food partner ke credentials check karta hai aur partner dashboard access karne ke liye JWT token cookie deta hai.
+ */
 const loginPartner = async (req, res) => {
     try {
         const { email, password } = req.body;
+        if (![email, password].every(isFilled)) {
+            return res.status(400).json({ message: "Email and password are required" });
+        }
+
         const partner = await Partner.findOne({ email });
 
         if (!partner) {
@@ -152,12 +249,7 @@ const loginPartner = async (req, res) => {
             res.status(401).json({ message: "Invalid credentials" });
             return;
         }
-        const token = jwt.sign(
-            { id: partner._id },
-            process.env.JWT_SECRET || "defaultsecret",
-            { expiresIn: "1d" }
-        );
-        res.cookie("token", token, getCookieOptions());
+        issueSession(res, partner._id, 'partner');
         res.status(201).json({
             message: "Login successful",
             _id: partner._id,
@@ -170,7 +262,11 @@ const loginPartner = async (req, res) => {
     }
 };
 
-// Partner Logout
+/**
+ * logoutPartner Controller
+ * English: Clears the partner session cookie and returns logout confirmation.
+ * Hinglish (Crux): Food partner ka token cookie delete karke logout kar deta hai.
+ */
 const logoutPartner = async (req, res) => {
     res.clearCookie("token", getCookieOptions());
     res.status(200).json({ message: "Logout successful" });

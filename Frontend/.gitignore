@@ -22,3 +22,26 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Reel video clips (large binaries)
+#
+# The demo clips in public/videos total ~115 MB, which would be carried by
+# every clone and push of this repository for good. Uploaded reels live on
+# ImageKit (see Backend/src/services/storage.service.js), so git is not the
+# right home for video.
+#
+# Keep the files on disk locally -- they are only ignored, not deleted.
+#
+# NOTE: the demo seeder in Backend/src/database/a.js still points its dishes
+# at local paths like /videos/reel01.mp4. Those paths resolve when you run
+# the frontend locally, but not on a deployment built from this repository,
+# because the files are no longer part of it. To seed a deployment, upload
+# the clips to ImageKit and use the CDN URLs in the seeder instead.
+public/videos/
+
+# Locally uploaded reels
+#
+# When ImageKit is not configured, storage.service falls back to writing
+# uploads here so the dev server can play them straight away. These are
+# whatever happened to be uploaded while testing, not part of the project.
+public/uploads/

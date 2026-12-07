@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+
+# Environment files — never commit secrets
+.env
+.env.local
+.env.*.local
+
+# Local Claude Code settings (machine-specific permissions, not shared config)
+.claude/settings.local.json
+
+# Build output
+dist/
+dist-ssr/
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Source video library (large binaries)
+#
+# This folder holds the master copies of the twelve demo reels, ~191 MB, and
+# Frontend/public/videos holds the serving copies. Video does not belong in
+# git: every clone and every push would carry it for good, and it is never
+# diffed. Uploaded reels live on ImageKit instead -- see
+# Backend/src/services/storage.service.js.
+#
+# The files stay on disk; only git ignores them. videos/REELS.md is kept in
+# the repository, because it documents what each clip shows and where it is
+# wired up.
+videos/*.mp4

@@ -98,12 +98,39 @@ Create or verify the `.env` file inside `Backend/.env`:
 
 ```env
 PORT=5000
-JWT_SECRET=your_jwt_secret_key_here
+
+# Required. The server refuses to start without these two.
+# Generate a secret with:
+#   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+JWT_SECRET=at_least_32_random_characters
 MONGODB_URI=mongodb://127.0.0.1:27017/reel
+
+# Required in production, so uploaded reels survive a restart.
+# Without these the server writes videos to local disk, which a host like
+# Render wipes on every deploy.
 IMAGEKIT_PRIVATE_KEY=your_imagekit_private_key
 IMAGEKIT_PUBLIC_KEY=your_imagekit_public_key
 IMAGEKIT_URL_ENDPOINT=https://ik.imagekit.io/your_endpoint
+
+# Optional. Comma-separated list of browser origins allowed to call this API
+# with cookies. Local dev ports are always allowed. Leave it unset and any
+# *.vercel.app origin is accepted too; set it to pin the API to your own site:
+#   ALLOWED_ORIGINS=https://your-site.vercel.app
+ALLOWED_ORIGINS=
+
+# Optional. Set to false to stop the demo kitchens and reels being re-seeded
+# on every boot.
+SEED_DEMO_DATA=true
 ```
+
+| Variable | Required | Notes |
+|---|---|---|
+| `JWT_SECRET` | **yes** | Signs session cookies. Use 32+ random characters. Changing it signs everyone out. |
+| `MONGODB_URI` | **yes** | Connection string. Never logged in full — credentials are redacted. |
+| `IMAGEKIT_*` | in production | Where reel videos are stored. Falls back to local disk when unset. |
+| `ALLOWED_ORIGINS` | no | Cookie-bearing origins allowed through CORS. |
+| `SEED_DEMO_DATA` | no | `false` disables demo seeding on boot. |
+| `PORT` | no | Defaults to `5000`. |
 
 Start the Backend Development Server:
 
@@ -143,16 +170,21 @@ The Vite dev server will launch at:
 | `GET`  | `/auth/partner/logout` | Partner store logout |
 
 ### **Food & Reel Routes (`/api/food`)**
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET`  | `/food/feed` | Get all video reels for user feed |
-| `GET`  | `/food/my-items` | Get listed items for authenticated partner |
-| `POST` | `/food/create` | Create food item & upload video reel |
-| `POST` | `/food/:foodId/like` | Toggle Like status on a reel |
-| `POST` | `/food/:foodId/save` | Toggle Save status on a reel |
-| `GET`  | `/food/user/liked` | Get user's liked reels list |
-| `GET`  | `/food/user/saved` | Get user's saved reels list |
-| `GET`  | `/food/partner/:partnerId` | Get partner details and food menu catalog |
+
+`Auth` says which session the route needs: `partner` a signed-in food partner,
+`diner` a signed-in user, `—` open to anyone.
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `GET`  | `/food/all` | — | Get all video reels for the user feed |
+| `GET`  | `/food/partner/:partnerId` | — | Get partner details and food menu catalog |
+| `GET`  | `/food/my-items` | partner | Get listed items for the signed-in partner |
+| `POST` | `/food/add` | partner | Create food item & upload video reel |
+| `POST` | `/food/:foodId/like` | diner | Toggle Like status on a reel |
+| `POST` | `/food/:foodId/save` | diner | Toggle Save status on a reel |
+| `GET`  | `/food/user/liked` | diner | Get the signed-in diner's liked reels |
+| `GET`  | `/food/user/saved` | diner | Get the signed-in diner's saved reels |
+| `GET`  | `/food/user/interactions` | diner | Liked/saved lookup maps for the feed |
 
 ---
 
@@ -176,3 +208,45 @@ Contributions, issues, and feature requests are welcome! Feel free to check out 
 ## 📄 License
 
 This project is licensed under the **ISC License**.
+
+
+
+
+
+Avoid the typical AI-generated look:
+- No purple/blue/pink gradients, no neon glows, no glassmorphism.
+- No emojis used as icons or decoration. Use a proper icon set (Lucide or React Icons) sparingly, or no icons at all.
+- No generic hero text like "Welcome to X", "Revolutionize your...", or "Unlock the power of...".
+- No row of three identical feature cards with icon + title + description.
+- No excessive rounded corners, drop shadows, or hover animations on everything.
+- No centered-everything layouts. Use left-aligned text and varied section layouts.
+
+Colors:
+- Choose ONE palette: one primary color, one neutral scale (off-white background, dark gray text, never pure black), and one accent used only for buttons and key highlights.
+- Define them as CSS variables in one place and reuse them everywhere. No random extra colors.
+
+Typography:
+- Use ONE font pair from Google Fonts (one for headings, one for body). 
+- Define a clear size scale (e.g. 14 / 16 / 20 / 28 / 40px) and use it consistently. Body text must be easy to read: 16px minimum, comfortable line height.
+
+Spacing and layout:
+- Use a consistent spacing scale (4, 8, 16, 24, 32, 48, 64px). No random pixel values.
+- Use a max content width (about 1100-1200px) with proper padding.
+- Each page should have its own layout suited to its content, not the same template repeated.
+- Must be fully responsive: mobile, tablet, desktop.
+
+Components:
+- Keep buttons, inputs, cards, and forms visually consistent across all pages.
+- Subtle borders and light shadows only. Small border radius (4-8px).
+- Include real states: loading spinners, empty states, form validation errors, and success messages.
+- Navbar should be simple and standard; footer should be minimal.
+
+Content:
+- Use realistic, topic-specific text and data. Never "Lorem ipsum", "John Doe", "Company Name", or "Feature One".
+- Write copy in a plain, human tone. Short sentences, no marketing buzzwords.
+
+Motion:
+- Keep animation minimal: only simple transitions (150-200ms) on hover and focus. No scroll animations, floating elements, or auto-playing effects.
+
+Styling approach:
+- Use plain CSS modules or Tailwind, whichever I specify, but keep it consistent. No mixing styling methods.ru
