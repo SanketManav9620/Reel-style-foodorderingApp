@@ -18,6 +18,7 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const Partner = require('../models/partnerSchema');
 const { JWT_SECRET, JWT_EXPIRES_IN, SESSION_MAX_AGE_MS, isProduction } = require('../config/env');
+const { verifyToken } = require('../middlewares/auth.middleware');
 
 /**
  * getCookieOptions Helper
@@ -273,7 +274,65 @@ const logoutPartner = async (req, res) => {
     return;
 };
 
+/**
+ * getCurrentSession Controller - GET /auth/me
+ * ============================================================================
+ * English:
+ * Reports who the caller is, so the interface can tell a signed-in diner from
+ * a visitor who is only browsing.
+ *
+ * This answers 200 with { role: null } for a visitor rather than 401. Browsing
+ * without an account is a supported state here, not a failure: a 401 would put
+ * a red error in the browser console on every page load for people who are
+ * doing nothing wrong.
+ *
+ * Hinglish (Crux):
+ * Batata hai ki request karne wala kaun hai, taaki UI ko pata chale ki diner
+ * logged in hai ya sirf browse kar raha hai. Bina login browse karna yahan
+ * allowed hai, galti nahi — isliye 401 ke bajaye 200 with role: null bhejte
+ * hain, warna har page load par console me laal error aata.
+ * ============================================================================
+ */
+const getCurrentSession = async (req, res) => {
+    try {
+        const decoded = verifyToken(req);
+        if (!decoded?.id) {
+            return res.status(200).json({ role: null, account: null });
+        }
+
+        // Older tokens carry no role, so fall back to looking in both places.
+        // Hinglish: Purane tokens me role nahi hai, isliye dono jagah dekhte hain.
+        if (decoded.role !== 'partner') {
+            const user = await User.findById(decoded.id).select('-password');
+            if (user) {
+                return res.status(200).json({
+                    role: 'user',
+                    account: { _id: user._id, username: user.username, email: user.email }
+                });
+            }
+        }
+
+        if (decoded.role !== 'user') {
+            const partner = await Partner.findById(decoded.id).select('-password');
+            if (partner) {
+                return res.status(200).json({
+                    role: 'partner',
+                    account: { _id: partner._id, name: partner.name, email: partner.email }
+                });
+            }
+        }
+
+        // Signed cookie, but the account behind it is gone.
+        // Hinglish: Token to valid hai, par account delete ho chuka hai.
+        return res.status(200).json({ role: null, account: null });
+    } catch (error) {
+        console.error("Session lookup error:", error);
+        return res.status(200).json({ role: null, account: null });
+    }
+};
+
 module.exports = {
+    getCurrentSession,
     registerUser,
     loginUser,
     logoutUser,

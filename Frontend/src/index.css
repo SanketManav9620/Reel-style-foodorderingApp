@@ -4653,3 +4653,131 @@ a.sp-icon-btn {
     min-height: 3rem;
   }
 }
+
+/* ===========================================================================
+   Sign-in prompt
+   ---------------------------------------------------------------------------
+   Shown when a visitor who is only browsing tries to order, like or save.
+   Built on the same card language as the sign-out modal so the two feel like
+   one family, but the tone is an invitation rather than a confirmation: the
+   action that was attempted is the heading, and "Keep watching" is always
+   there so the prompt never reads as a wall.
+
+   Hinglish: Jab bina login wala visitor order/like/save kare tab dikhta hai.
+   Sign-out modal jaisa hi card, par tone invite karne wala hai — jo kaam try
+   kiya wahi heading hai, aur "Keep watching" hamesha rehta hai taaki ye
+   deewar na lage.
+   ======================================================================== */
+
+.signin-prompt-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 7, 6, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 320;
+  padding: 1.5rem;
+  animation: lpFade 0.2s var(--ease);
+}
+
+.signin-prompt {
+  background: var(--ink-raised);
+  border: 1px solid var(--rule);
+  box-shadow: var(--shadow-glow);
+  border-radius: var(--radius-md);
+  width: 100%;
+  max-width: 25rem;
+  padding: 1.7rem 1.5rem 1.2rem;
+  text-align: left;
+  animation: modalPopUp 0.22s var(--ease) forwards;
+}
+
+.signin-prompt-icon {
+  font-size: 1.5rem;
+  color: var(--saffron, #f0a64b);
+  display: block;
+  margin-bottom: 0.7rem;
+}
+
+.signin-prompt-title {
+  font-size: var(--text-md);
+  margin-bottom: 0.4rem;
+  letter-spacing: -0.024em;
+}
+
+.signin-prompt-body {
+  font-size: var(--text-sm);
+  color: var(--chalk-dim);
+  margin-bottom: 1.4rem;
+  max-width: 42ch;
+  line-height: 1.5;
+}
+
+.signin-prompt-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.signin-prompt-primary,
+.signin-prompt-secondary {
+  flex: 1;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  font-size: var(--text-base);
+  border: 1px solid transparent;
+  transition: background-color 0.18s var(--ease), color 0.18s var(--ease),
+    border-color 0.18s var(--ease);
+}
+
+/* Signing in is what the prompt is asking for, so it is the filled one. */
+.signin-prompt-primary {
+  background: var(--saffron, #f0a64b);
+  color: var(--ink);
+}
+
+.signin-prompt-primary:hover {
+  filter: brightness(1.08);
+}
+
+.signin-prompt-secondary {
+  background: transparent;
+  border-color: var(--rule-strong);
+  color: var(--chalk);
+}
+
+.signin-prompt-secondary:hover {
+  border-color: var(--saffron, #f0a64b);
+  color: var(--saffron, #f0a64b);
+}
+
+/* Quiet, but never hidden: browsing on is a legitimate choice. */
+/* Hinglish: Halka rakha hai, par chhupaya nahi — browse karte rehna bhi theek hai. */
+.signin-prompt-dismiss {
+  display: block;
+  width: 100%;
+  margin-top: 0.85rem;
+  padding: 0.5rem;
+  background: transparent;
+  border: 0;
+  color: var(--chalk-dim);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.18s var(--ease);
+}
+
+.signin-prompt-dismiss:hover {
+  color: var(--chalk);
+}
+
+/* The landing page's "no account needed" note under the primary call to action. */
+/* Hinglish: Landing page par primary button ke neeche wali chhoti line. */
+.lp-no-account-note {
+  margin-top: 0.75rem;
+  font-size: var(--text-sm);
+  color: var(--chalk-dim);
+}

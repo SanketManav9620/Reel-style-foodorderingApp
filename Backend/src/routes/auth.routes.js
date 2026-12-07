@@ -15,6 +15,12 @@ const authcontroller = require('../controller/auth.controller');
 
 // User Authentication Endpoints
 // Hinglish: Customer/User ke signup, login aur logout routes
+// Who is the caller? Open to everyone: answers role: null for a visitor who
+// is only browsing, rather than treating that as an error.
+// Hinglish: Caller kaun hai? Sabke liye open — sirf browse karne wale ke liye
+// role: null, usse error nahi maante.
+router.get('/me', authcontroller.getCurrentSession);
+
 router.post('/user/register', authcontroller.registerUser);
 router.post('/user/login', authcontroller.loginUser);
 router.get('/user/logout', authcontroller.logoutUser);

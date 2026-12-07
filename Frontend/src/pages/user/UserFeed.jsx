@@ -36,6 +36,8 @@ import { useNavigate } from 'react-router-dom'
 import { API_BASE_URL } from '../../config/api'
 import StoreProfileCard from '../../components/StoreProfileCard'
 import { reelUrl } from '../../config/reels'
+import { useSession } from '../../hooks/useSession'
+import SignInPrompt from '../../components/SignInPrompt'
 
 // Demo data fallback when no DB items exist (likes default to 0 like an actual platform)
 // Hinglish: Offline ya fresh database hone par sample reels dikhane ke liye fallback data
@@ -329,6 +331,19 @@ const UserFeed = () => {
   const [showStorePopup, setShowStorePopup] = useState(false)
   const [showLogoutModal, setShowLogoutModal] = useState(false)
 
+  // Who is watching. The feed itself is open to everyone; this only decides
+  // whether the header offers "log in" or "sign out", and whether an action
+  // needs the sign-in prompt first.
+  // Hinglish: Kaun dekh raha hai. Feed to sabke liye khuli hai — isse sirf ye
+  // tay hota hai ki header me "log in" dikhe ya "sign out", aur kisi action se
+  // pehle sign-in prompt chahiye ya nahi.
+  const { isDiner, checking, refresh: refreshSession } = useSession()
+
+  // The action a visitor just tried without an account: 'order' | 'like' |
+  // 'save', or null when the prompt is closed.
+  // Hinglish: Bina account wale ne abhi kya try kiya — prompt band ho to null.
+  const [signInFor, setSignInFor] = useState(null)
+
   // State: full list of saved and liked items for drawers
   // Hinglish: Sliding drawers me dikhane ke liye saved aur liked videos ka data
 
@@ -355,7 +370,7 @@ const UserFeed = () => {
   // read it, so it is initialised by the time a dependency array is built.
   // Hinglish: Koi bhi drawer ya modal khula hai? Effects isi ko dekhte hain.
   const anyOverlayOpen =
-    showComments || showStorePopup || showLogoutModal
+    showComments || showStorePopup || showLogoutModal || Boolean(signInFor)
 
   // Refs: DOM element references
   // Hinglish: React me HTML DOM elements ko directly access aur manipulate karne ke liye references
@@ -546,12 +561,15 @@ const UserFeed = () => {
    * English: Tells the visitor what happened and sends them to the login page.
    * Hinglish: Visitor ko batata hai aur login page par bhej deta hai.
    */
-  const promptSignIn = (action) => {
-    setToast(`Sign in to ${action} reels`)
-    setTimeout(() => navigate('/user/login'), 1200)
-  }
+  const promptSignIn = (action) => setSignInFor(action)
 
   const toggleLike = async (reelId) => {
+    // Already known to be a visitor: ask first, rather than filling the heart
+    // and taking it back a moment later.
+    // Hinglish: Pata hai ki login nahi hai — to pehle hi pooch lete hain,
+    // heart bhar kar wapas khali karne se behtar hai.
+    if (!checking && !isDiner) return promptSignIn('like')
+
     const isCurrentlyLiked = !!likedReels[reelId]
 
     // Optimistic UI Update
@@ -616,6 +634,8 @@ const UserFeed = () => {
    * Hinglish (Crux): Video ko save/unsave karne ka toggle (Optimistic update + Backend sync).
    */
   const toggleSave = async (reelId) => {
+    if (!checking && !isDiner) return promptSignIn('save')
+
     const isCurrentlySaved = !!savedReels[reelId]
 
     // Optimistic UI Update
@@ -870,14 +890,29 @@ const UserFeed = () => {
               ></i>
             </button>
 
-            <button
-              type="button"
-              className="icon-hdr-btn"
-              aria-label="Sign out"
-              onClick={handleLogout}
-            >
-              <i className="ri-logout-box-r-line" aria-hidden="true"></i>
-            </button>
+            {/* A visitor has no session to end, so offering "sign out" was
+                simply wrong for them. They get a way in instead.
+                Hinglish: Visitor ke paas session hai hi nahi, to usse "sign
+                out" dikhana galat tha. Uske liye andar aane ka raasta. */}
+            {isDiner ? (
+              <button
+                type="button"
+                className="icon-hdr-btn"
+                aria-label="Sign out"
+                onClick={handleLogout}
+              >
+                <i className="ri-logout-box-r-line" aria-hidden="true"></i>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="icon-hdr-btn"
+                aria-label="Log in"
+                onClick={() => navigate('/user/login', { state: { from: '/feed' } })}
+              >
+                <i className="ri-login-box-line" aria-hidden="true"></i>
+              </button>
+            )}
           </div>
         </div>
 
@@ -1224,6 +1259,18 @@ const UserFeed = () => {
 
       {/* Confirmations. aria-live means a screen reader hears them too. */}
       {/* Hinglish: Action ka confirmation message — screen reader bhi padh leta hai. */}
+      {/* Asked for only at the moment a visitor reaches for something that
+          needs an account. Signing in refreshes the session in place, so they
+          carry on from the same reel.
+          Hinglish: Sirf tab dikhta hai jab bina account wala aisa kuch karne
+          jaye jiske liye account chahiye. */}
+      {signInFor && (
+        <SignInPrompt
+          action={signInFor}
+          onClose={() => { setSignInFor(null); refreshSession() }}
+        />
+      )}
+
       <div className="feed-toast-slot" aria-live="polite" role="status">
         {toast && <p className="feed-toast">{toast}</p>}
       </div>

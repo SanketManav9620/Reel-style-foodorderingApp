@@ -22,6 +22,8 @@ import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { API_BASE_URL } from '../../config/api'
 import { reelUrl } from '../../config/reels'
+import { useSession } from '../../hooks/useSession'
+import SignInPrompt from '../../components/SignInPrompt'
 
 // Dedicated store video catalog - strictly separated per store for offline/demo robustness!
 // Hinglish: Demo stores ke dish catalogs taaki backend na chalne par bhi demo kaam kare
@@ -295,6 +297,27 @@ const StorePage = () => {
   // Hinglish: Action ke baad chhota confirmation — pehle yahan alert() tha.
   const [toast, setToast] = useState('')
 
+  // Ordering is the one thing on this page that needs an account. Reading the
+  // menu, watching the reels and seeing the prices stay open to everyone.
+  // Hinglish: Is page par sirf order karne ke liye account chahiye. Menu
+  // dekhna, reels dekhna aur price dekhna sabke liye khula hai.
+  const { isDiner, checking } = useSession()
+  const [showSignIn, setShowSignIn] = useState(false)
+
+  /**
+   * handleOrder
+   * English: Lets a signed-in diner call the kitchen, and asks everyone else
+   *          to sign in first, naming why.
+   * Hinglish: Logged-in diner ko kitchen par call karne deta hai, baaki sabse
+   *           pehle login karne ko kehta hai — wajah ke saath.
+   */
+  const handleOrder = (event) => {
+    if (!checking && !isDiner) {
+      event.preventDefault()
+      setShowSignIn(true)
+    }
+  }
+
   // A toast clears itself.
   // Hinglish: Toast khud gayab ho jata hai.
   useEffect(() => {
@@ -560,8 +583,9 @@ const StorePage = () => {
                 <i className={isFollowing ? "ri-user-check-line" : "ri-user-add-line"}></i>
                 {isFollowing ? 'Following' : 'Follow this kitchen'}
               </button>
-              <a className="sp-secondary-btn" href={`tel:${phone}`}>
-                <i className="ri-phone-fill" aria-hidden="true"></i> Call to order
+              <a className="sp-secondary-btn" href={`tel:${phone}`} onClick={handleOrder}>
+                <i className="ri-phone-fill" aria-hidden="true"></i>
+                {!checking && !isDiner ? ' Log in to order' : ' Call to order'}
               </a>
             </div>
           </div>
@@ -696,9 +720,9 @@ const StorePage = () => {
                 {/* Hinglish: Pehle "Order Now" dabane par "Order placed!" likh
                     deta tha, jabki koi order nahi jata tha. Ab seedha kitchen
                     ko call lagti hai — jo asli me kaam karta hai. */}
-                <a className="sp-order-btn" href={`tel:${phone}`}>
+                <a className="sp-order-btn" href={`tel:${phone}`} onClick={handleOrder}>
                   <i className="ri-phone-fill" aria-hidden="true"></i>
-                  Call to order
+                  {!checking && !isDiner ? 'Log in to order' : 'Call to order'}
                 </a>
               </div>
             </div>
@@ -710,6 +734,16 @@ const StorePage = () => {
       <div className="feed-toast-slot" aria-live="polite" role="status">
         {toast && <p className="feed-toast">{toast}</p>}
       </div>
+
+      {/* Deliberately outside .feed-toast-slot: that slot is position:fixed
+          with a transform, and a transformed ancestor becomes the containing
+          block for fixed children, so a full-screen backdrop nested in it
+          collapses to the slot's own width instead of covering the viewport.
+          Hinglish: Jaan-bujh kar toast slot ke bahar. Wo slot fixed hai aur
+          uspar transform laga hai; transform wale parent ke andar fixed child
+          poori screen nahi, us parent ki width leta hai — isliye backdrop
+          sikud jata tha. */}
+      {showSignIn && <SignInPrompt action="order" onClose={() => setShowSignIn(false)} />}
     </div>
   )
 }

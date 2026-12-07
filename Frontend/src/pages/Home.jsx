@@ -321,7 +321,7 @@ const Home = () => {
         </Link>
 
         <nav className="lp-nav-links" aria-label="Sign in">
-          <Link to="/user/login" className="lp-nav-link">
+          <Link to="/feed" className="lp-nav-link">
             Watch reels
           </Link>
           <Link to="/partner/login" className="lp-nav-link lp-nav-link-brass">
@@ -346,14 +346,26 @@ const Home = () => {
             you can open and read.
           </p>
 
+          {/* The feed is open to everyone, so the main call to action goes
+              straight into it. Asking for an account before anyone has seen a
+              single dish is asking for trust that has not been earned yet;
+              the prompt to sign in comes later, when there is a reason.
+              Hinglish: Feed sabke liye khuli hai, isliye main button seedha
+              usi me le jata hai. Ek bhi dish dekhe bina login maangna bekar
+              hai — login tab maangenge jab wajah ho. */}
           <div className="lp-cta-row">
-            <Link to="/user/login" className="lp-btn lp-btn-primary">
+            <Link to="/feed" className="lp-btn lp-btn-primary">
               Start watching
             </Link>
             <Link to="/partner/register" className="lp-btn lp-btn-quiet">
               List your kitchen
             </Link>
           </div>
+
+          <p className="lp-no-account-note">
+            No account needed to browse &mdash; <Link to="/user/login">log in</Link>{' '}
+            when you want to order or save a dish.
+          </p>
 
           <p className="lp-claim-foot">
             Two doors, and they are different jobs: one for the person eating,
@@ -491,11 +503,11 @@ const Home = () => {
             <li>Open any kitchen&rsquo;s full menu from the reel</li>
           </ul>
           <div className="lp-door-actions">
-            <Link to="/user/login" className="lp-btn lp-btn-primary">
-              Log in
+            <Link to="/feed" className="lp-btn lp-btn-primary">
+              Browse the feed
             </Link>
-            <Link to="/user/register" className="lp-btn lp-btn-quiet">
-              Create account
+            <Link to="/user/login" className="lp-btn lp-btn-quiet">
+              Log in
             </Link>
           </div>
         </div>
@@ -528,7 +540,7 @@ const Home = () => {
           Reel Food &mdash; Bengaluru. Watch the dish, then order it.
         </p>
         <nav className="lp-foot-links" aria-label="Sign in">
-          <Link to="/user/login">Watch reels</Link>
+          <Link to="/feed">Watch reels</Link>
           <Link to="/partner/login">Kitchen sign in</Link>
           <a href="#pass">On the pass today</a>
         </nav>

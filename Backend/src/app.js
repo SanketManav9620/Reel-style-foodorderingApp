@@ -64,6 +64,7 @@ app.use(morgan(isProduction ? 'combined' : 'dev'));
  *          origins. Apna exact frontend URL ALLOWED_ORIGINS me daal dena.
  */
 const VERCEL_PREVIEW = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i;
+const LOCALHOST_ANY_PORT = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]):\d{2,5}$/i;
 
 const isAllowedOrigin = (origin) => {
     // No Origin header: same-origin navigation, a direct video request, curl,
@@ -72,6 +73,17 @@ const isAllowedOrigin = (origin) => {
     if (!origin) return true;
     if (ALLOWED_ORIGINS.includes(origin)) return true;
     if (LOCAL_ORIGINS.includes(origin)) return true;
+
+    // In development only, any port on this machine. Vite moves to 5174, 5175
+    // and so on whenever its usual port is busy, and an API call blocked by
+    // CORS on the new port fails as an opaque "Failed to fetch" that looks
+    // nothing like a port problem. This never applies in production, where the
+    // explicit allowlist above is the whole rule.
+    // Hinglish: Sirf development me, is machine ka koi bhi port. Vite ka port
+    // busy ho to wo 5174, 5175 par chala jata hai, aur phir CORS ki wajah se
+    // request "Failed to fetch" de kar fail hoti hai — jisse samajhna mushkil
+    // hai ki asli dikkat port ki thi. Production me ye bilkul lagu nahi hota.
+    if (!isProduction && LOCALHOST_ANY_PORT.test(origin)) return true;
     // Only a convenience for preview deploys; pin ALLOWED_ORIGINS to remove it.
     if (!ALLOWED_ORIGINS.length && VERCEL_PREVIEW.test(origin)) return true;
     return false;
